@@ -16,6 +16,44 @@ public class MainActivity extends Activity {
     private boolean ready;
     private long pendingDismissal;
     private boolean pendingHome;
+    private SharedPreferences updates;
+    private String installed;
+    private static volatile boolean checking;
+    private final SharedPreferences.OnSharedPreferenceChangeListener updateListener = (prefs, key) -> {
+        if ("attempt".equals(key)) updateChanged();
+    };
+    private void updateChanged() {
+        if (ready) web.evaluateJavascript("updateStatusChanged()",null);
+    }
+    private void checkUpdates(boolean manual) {
+        if (checking || !ready) return;
+        if (!manual && (!updates.getBoolean("automatic",true) ||
+                !DayglowRelease.due(System.currentTimeMillis(),updates.getLong("attempt",0),
+                    !updates.getBoolean("failed",false)))) return;
+        checking=true;
+        updateChanged();
+        new Thread(() -> {
+            SharedPreferences.Editor result=updates.edit();
+            try {
+                result.putString("release",DayglowRelease.fetch())
+                    .putLong("checked",System.currentTimeMillis()).putBoolean("failed",false);
+            } catch (Exception unavailable) {
+                result.putBoolean("failed",true);
+            }
+            runOnUiThread(() -> {
+                checking=false;
+                result.putLong("attempt",System.currentTimeMillis()).apply();
+            });
+        },"DayglowUpdate").start();
+    }
+    private DayglowRelease availableUpdate() {
+        String raw=updates.getString("release",null);
+        if (raw!=null) try {
+            DayglowRelease release=DayglowRelease.parse(raw);
+            if (release.newerThan(installed)) return release;
+        } catch (org.json.JSONException ignored) {}
+        return null;
+    }
     private final SharedPreferences.OnSharedPreferenceChangeListener careListener = (prefs, key) -> {
         if (ready && CareActions.CHANGED.equals(key)) web.evaluateJavascript("careChecked()", null);
         if (ready && MealActions.LOG.equals(key)) web.evaluateJavascript("mealChanged()", null);
@@ -44,6 +82,13 @@ public class MainActivity extends Activity {
 
     @Override public void onCreate(Bundle bundle) {
         super.onCreate(bundle);
+        updates=getSharedPreferences("app_updates",MODE_PRIVATE);
+        updates.registerOnSharedPreferenceChangeListener(updateListener);
+        try {
+            installed=getPackageManager().getPackageInfo(getPackageName(),0).versionName;
+        } catch (android.content.pm.PackageManager.NameNotFoundException impossible) {
+            throw new IllegalStateException(impossible);
+        }
         if (bundle == null) captureShortcut(getIntent());
         NotificationChannel channel = new NotificationChannel(ReminderReceiver.CHANNEL,
             "Routine reminders", NotificationManager.IMPORTANCE_HIGH);
@@ -93,6 +138,7 @@ public class MainActivity extends Activity {
             @Override public void onPageFinished(WebView view, String url) {
                 ready = HOME.equals(url);
                 deliver();
+                checkUpdates(false);
             }
         });
         IntentFilter filter = new IntentFilter(AlarmManager.ACTION_NEXT_ALARM_CLOCK_CHANGED);
@@ -102,6 +148,7 @@ public class MainActivity extends Activity {
         web.loadUrl(HOME);
     }
     @Override protected void onDestroy() {
+        updates.unregisterOnSharedPreferenceChangeListener(updateListener);
         ReminderReceiver.prefs(this).unregisterOnSharedPreferenceChangeListener(careListener);
         unregisterReceiver(alarmChange);
         ready=false;
@@ -138,6 +185,7 @@ public class MainActivity extends Activity {
         super.onResume();
         ReminderReceiver.refresh(this, null, false);
         if (ready) web.evaluateJavascript("refreshPlan()", null);
+        checkUpdates(false);
     }
     @Override public void onRequestPermissionsResult(int code, String[] permissions, int[] results) {
         super.onRequestPermissionsResult(code, permissions, results);
@@ -168,6 +216,42 @@ public class MainActivity extends Activity {
         if (ready) web.evaluateJavascript("applyTheme()", null);
     }
     public final class LocalPlan {
+        @JavascriptInterface public String updateStatus() {
+            DayglowRelease next=availableUpdate();
+            try {
+                return new JSONObject().put("installed",installed)
+                    .put("available",next==null?"":next.version)
+                    .put("downloadable",next!=null && next.download!=null)
+                    .put("dismissed",updates.getString("dismissed",""))
+                    .put("automatic",updates.getBoolean("automatic",true))
+                    .put("checking",checking).put("failed",updates.getBoolean("failed",false))
+                    .put("checked",updates.getLong("checked",0)).toString();
+            } catch (org.json.JSONException impossible) { return "{}"; }
+        }
+        @JavascriptInterface public void checkUpdates() {
+            runOnUiThread(() -> MainActivity.this.checkUpdates(true));
+        }
+        @JavascriptInterface public void setAutoUpdates(boolean enabled) {
+            updates.edit().putBoolean("automatic",enabled).apply();
+            runOnUiThread(() -> MainActivity.this.checkUpdates(false));
+        }
+        @JavascriptInterface public void dismissUpdate(String version) {
+            DayglowRelease next=availableUpdate();
+            if (next!=null && next.version.equals(version))
+                updates.edit().putString("dismissed",version).apply();
+        }
+        @JavascriptInterface public void openUpdate(boolean download) {
+            runOnUiThread(() -> {
+                DayglowRelease next=availableUpdate();
+                String url=next==null?DayglowRelease.PAGE+"latest":
+                    download && next.download!=null?next.download:DayglowRelease.PAGE+"tag/v"+next.version;
+                try {
+                    startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(url)));
+                } catch (ActivityNotFoundException missing) {
+                    android.widget.Toast.makeText(MainActivity.this,"No browser available",android.widget.Toast.LENGTH_LONG).show();
+                }
+            });
+        }
         @JavascriptInterface public boolean nightMode() {
             return (getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
                 == android.content.res.Configuration.UI_MODE_NIGHT_YES;

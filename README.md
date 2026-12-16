@@ -1,6 +1,6 @@
 # Dayglow
 
-A quiet, offline routine planner for Android. Build a day around when you actually wake up, check off tasks without watching a countdown, and let future estimates improve with use.
+A quiet routine planner for Android that works offline. Build a day around when you actually wake up, check off tasks without watching a countdown, and let future estimates improve with use.
 
 **[Download the Android APK](https://github.com/oliviamckee/Dayglow/releases/latest)** · [Setup and testing](#build-and-test) · [MIT license](LICENSE)
 
@@ -15,6 +15,14 @@ A quiet, offline routine planner for Android. Build a day around when you actual
 3. Open **Routines**. Tap a name to review steps or a pencil to change them. Each section has its own **+** for adding scheduled routines, on-demand checklists, times or recurring chores.
 4. Tap the palette on **Today** to mix four artwork sets, six color schemes and light, dark or system display. Pick a specific scene in the routine editor or let Dayglow choose automatically.
 5. Use the bell for plan reminders. **Meds & care** starts empty. Add your own check-ins and choose whether to receive alerts.
+
+## Update from your phone
+
+Starting with 0.9.0, Dayglow checks for a stable GitHub release when you open or resume the app. After a successful check it waits 24 hours. After a failed check it can retry on the next open at least an hour later.
+
+Tap the update notice on **Today**, choose **Download update**, then open the APK from your browser and tap **Update**. If Android asks for permission to install apps from your browser, you can turn that permission back off afterward. If the update fails, keep Dayglow installed to protect your saved plan.
+
+To check manually or turn off automatic checks, open **Today → palette → App updates**. Dismissing a notice hides only that version. You can still get it here.
 
 ## What you can do
 
@@ -32,7 +40,9 @@ A quiet, offline routine planner for Android. Build a day around when you actual
 
 ## Privacy
 
-Dayglow stores your plan, check-ins, routine timings and preferences locally. No account, analytics service or internet permission is required by the app. Uninstalling or clearing app data removes the saved plan. This project includes generic starter routines and synthetic test cases. No care reminders are set up for new users.
+Dayglow stores your plan, check-ins, routine timings and preferences locally. No account or analytics service is used. Uninstalling or clearing app data removes the saved plan. This project includes generic starter routines and synthetic test cases. No care reminders are set up for new users.
+
+The internet permission is used to check the public GitHub releases API. Automatic checks are on by default. GitHub receives standard network information such as your IP address. Dayglow sends no plan data, check-ins, device ID or installed version. Version comparison happens on your phone. Downloads and release notes open outside the app only when you request them.
 
 ## Build and test
 
@@ -48,8 +58,14 @@ The APK is written to **outputs/Dayglow.apk**. The scripts generate a local sign
 
 The verification script checks the package, JVM scheduling and notification logic, and phone-sized Chrome flows with a simulated Android bridge. It downloads a checksum-pinned Android JSON test dependency. Run **npm run preview** for a standalone HTML preview with its own local storage. Test real notifications, alarm changes and Samsung shortcuts on a phone.
 
+## Publishing updates
+
+Increment the Android version code and use a numeric three-part version name. Sign with the same key. Publish a stable GitHub release tagged **vX.Y.Z** on this repository. Attach **Dayglow-X.Y.Z.apk** or link it in the release notes using a Markdown link to **https://raw.githubusercontent.com/oliviamckee/Dayglow/FULL_COMMIT_SHA/Dayglow-X.Y.Z.apk** with the full 40-character commit hash. If neither download matches, the app offers the release page instead. Forks should change the repository in DayglowRelease.java before distribution.
+
 ## Credits and license
 
 Created and directed by [@oliviamckee](https://github.com/oliviamckee). Built with **OpenAI Codex** for software development, interface design and testing. The illustrated themes were generated with OpenAI image generation.
+
+Special thanks from @oliviamckee to **Astra 6.3** for helping bring Dayglow to life.
 
 Dayglow is released under the [MIT License](LICENSE). Plus Jakarta Sans is distributed under its own [SIL Open Font License](app/src/main/assets/FONT-LICENSE.txt).

@@ -190,6 +190,7 @@ function planView() {
     <h1 class="${date!==today()?'weekday':''}">${date===today()?'Today':localDay(date).toLocaleDateString('en-US',{weekday:'long'})}</h1></div>
     <div class="actions">${date!==today()?button('today','Today','soft'):button('appearance',icon('palette',23),'circle','Appearance')}${button('alerts',icon('bell',23),'circle'+(native && [...state.items,...state.meds.items].some(i=>i.lead>=0) && !native.allowed()?' blocked':''),'Reminders')}</div></div>
     ${week()}
+    ${date===today() && native?.updateStatus?`<div id="updateNotice" aria-live="polite">${updateBanner()}</div>`:''}
     <div class="section"><h2>Daily plan</h2><div class="actions addHere">
       ${button('times',icon('sliders',17)+'Edit times','link')}${ib('add','plus','Add to daily plan')}</div></div>
     ${tonight?button('day',icon('moon',17)+'View last night’s plan · Bedtime '+clock(tonight.minute),'wide soft','',previous):''}
@@ -525,6 +526,7 @@ function redrawEditor(focus) {
 
 modal.addEventListener('input',e=>{
   const input=e.target,prop=input.dataset.prop,v=input.value;
+  if(input.id==='autoUpdates') return native.setAutoUpdates(input.checked);
   if(panel==='wakeLog') return wakeFields(input.name==='wakeDay');
   if(panel==='medPast') return pastCareFields(input.name!=='whichDay');
   if(panel==='bedEdit') return bedFields();
@@ -809,6 +811,11 @@ function dispatch(action,id) {
   switch(action) {
     case 'close': closeSheet();break;
     case 'appearance':showAppearance();break;
+    case 'updates':showUpdates();break;
+    case 'checkUpdates':native.checkUpdates();break;
+    case 'downloadUpdate':native.openUpdate(true);break;
+    case 'releaseNotes':native.openUpdate(false);break;
+    case 'dismissUpdate':native.dismissUpdate(id);updateStatusChanged();break;
     case 'mode':case 'palette':case 'collection':setTheme(action,id);break;
     case 'art':pickArt(id);break;
     case 'meal':mealSheet(id);break;

@@ -14,10 +14,12 @@ try {
     Invoke-WebRequest -Uri 'https://repo.maven.apache.org/maven2/com/vaadin/external/google/android-json/0.0.20131108.vaadin1/android-json-0.0.20131108.vaadin1.jar' -OutFile $json
   }
   if ((Get-FileHash -LiteralPath $json).Hash -ne 'DFB7BAE2F404CFE0B72B4D23944698CB716B7665171812A0A4D0F5926C0FAC79') {throw 'Unexpected test dependency'}
-  & "$java\bin\javac.exe" -cp "$json;$classes" -d build\test tests\CareActionsTest.java
+  & "$java\bin\javac.exe" -cp "$json;$classes" -d build\test tests\CareActionsTest.java tests\ReleaseTest.java
   if ($LASTEXITCODE) {throw 'Care test compile failed'}
   & "$java\bin\java.exe" -cp "$json;build\test;$classes" app.daytrail.planner.CareActionsTest
   if ($LASTEXITCODE) {throw 'Notification action checks failed'}
+  & "$java\bin\java.exe" -cp "$json;build\test;$classes" app.daytrail.planner.ReleaseTest
+  if ($LASTEXITCODE) {throw 'Update checks failed'}
   New-Item -Type Directory -Path build\packed -Force | Out-Null
   tar.exe -xf outputs\Dayglow.apk -C build\packed assets
   if ($LASTEXITCODE) {throw 'APK extraction failed'}

@@ -60,7 +60,43 @@ function showAppearance() {
       const swatch=[6,8,5].map(n=>`<i style="background:#${colors[n]}"></i>`).join('');
       return choice('palette',id,palette===id,`<span>${swatch}</span>${data.name}${id===palette?icon('check',17):''}`);
     }).join('')}</div>
+    ${native?.updateStatus?button('updates',icon('download',18)+'App updates <small>v'+esc(updateInfo().installed)+'</small>'+icon('right',17),'line appVersion'):''}
     ${button('close','Done','wide green')}`);
+}
+function updateInfo() {
+  return JSON.parse(native.updateStatus());
+}
+function updateBanner() {
+  const u=updateInfo();
+  if(!u.available || u.available===u.dismissed) return '';
+  return `<div class="updateBanner">
+    ${button('updates',icon('download',18)+'Dayglow '+esc(u.available)+' is available'+icon('right',16))}
+    ${ib('dismissUpdate','close','Dismiss this update',u.available)}
+  </div>`;
+}
+function updateStatusChanged() {
+  const slot=$('#updateNotice');
+  if(slot) slot.innerHTML=updateBanner();
+  if(panel==='updates') showUpdates();
+}
+function showUpdates() {
+  const u=updateInfo();
+  const title=u.available?'Dayglow '+esc(u.available)+' is available':
+    u.checking?'Checking for updates…':u.failed?'Couldn’t reach GitHub':u.checked?'You’re up to date':'Dayglow '+esc(u.installed);
+  const last=u.checked?new Date(u.checked).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'';
+  show('updates','App updates',`<section class="versionCard" aria-live="polite">
+    ${icon(u.available?'download':u.checked&&!u.failed&&!u.checking?'check':'phone',26)}
+    <strong>${title}</strong>
+    ${u.checked?`<small>Installed ${esc(u.installed)} · Last checked ${esc(last)}</small>`:''}
+    ${u.failed&&!u.checking?'<p>Check your connection and try again.</p>':''}
+    ${u.available?`${u.downloadable?button('downloadUpdate','Download update','wide green'):''}
+      ${button('releaseNotes',u.downloadable?'View release notes':'Open release on GitHub','wide soft')}
+      <p>Open the downloaded APK and tap <b>Update</b>. Keep your current app installed to keep your plan.</p>`:''}
+    <button class="wide soft" data-act="checkUpdates" ${u.checking?'disabled':''}>${u.checking?'Checking…':u.failed?'Try again':'Check now'}</button>
+    </section>
+    <label class="syncToggle updateSwitch">Check automatically
+      <input type="checkbox" id="autoUpdates" role="switch" ${u.automatic?'checked':''}></label>
+    <p>Dayglow checks GitHub when you open the app, about once a day. Your plan stays on this device. You choose when to download.</p>`);
 }
 function setTheme(key,value) {
   state.appearance={...appearance(),[key]:value};

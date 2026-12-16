@@ -12,7 +12,13 @@ const {chromium}=require('playwright-core');
       window.requests=[];
       window.recordedMeals={};
       window.night=true;
+      window.updateState={installed:'0.9.0',automatic:true,checked:Date.now()};
       window.AndroidPlan={
+        updateStatus:()=>JSON.stringify(updateState),
+        setAutoUpdates:value=>updateState.automatic=value,
+        checkUpdates:()=>{updateState.checking=true;updateStatusChanged()},
+        openUpdate:download=>window.download=download,
+        dismissUpdate:version=>updateState.dismissed=version,
         nightMode:()=>window.night,
         windowColors:(bg,dark)=>window.colors=[bg,dark],
         meals:()=>JSON.stringify(recordedMeals),
@@ -45,6 +51,32 @@ const {chromium}=require('playwright-core');
     await page.clock.setFixedTime(new Date('2026-12-15T06:25:00'));
     await page.goto('https://appassets.androidplatform.net/index.html');
     assert.deepEqual(await page.evaluate(()=>window.colors),['#151229',true]);
+    const action=id=>page.locator('[data-act="'+id+'"]').first().click();
+    assert.equal(await page.locator('.updateBanner').count(),0);
+    await action('appearance');
+    await action('updates');
+    assert(await page.getByText('You’re up to date').isVisible());
+    await page.getByRole('switch',{name:'Check automatically'}).uncheck();
+    assert.equal(await page.evaluate(()=>updateState.automatic),false);
+    await action('checkUpdates');
+    assert(await page.locator('[data-act=checkUpdates]').isDisabled());
+    await page.evaluate(()=>{Object.assign(updateState,{failed:true,checking:false});updateStatusChanged()});
+    await page.getByRole('button',{name:'Try again'}).click();
+    await page.evaluate(()=>{Object.assign(updateState,{failed:false,checking:false,available:'0.10.0',downloadable:true});updateStatusChanged()});
+    await page.screenshot({path:'outputs/AppUpdates.png'});
+    await action('releaseNotes');
+    assert.equal(await page.evaluate(()=>window.download),false);
+    await action('downloadUpdate');
+    assert.equal(await page.evaluate(()=>window.download),true);
+    await action('close');
+    await page.locator('.updateBanner [data-act=updates]').click();
+    await action('close');
+    await action('dismissUpdate');
+    assert.equal(await page.locator('.updateBanner').count(),0);
+    await page.evaluate(()=>{Object.assign(updateState,{available:'0.11.0',downloadable:false});updateStatusChanged()});
+    await page.locator('.updateBanner [data-act=updates]').click();
+    assert.equal(await page.locator('[data-act=downloadUpdate]').count(),0);
+    await page.evaluate(()=>{updateState.available='';updateStatusChanged();closeSheet()});
     await page.evaluate(async()=>{
       for(const file of ['scenes','city','forest','haven']){
         const img=new Image();img.src=file+'.webp';await img.decode();

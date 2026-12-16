@@ -155,6 +155,14 @@ dialog::backdrop{background:#100c2280}
 .sheet{padding:12px var(--pad) max(22px,env(safe-area-inset-bottom))}
 .sheet header{margin-bottom:6px}
 .sheet header .ib{margin-right:-10px}
+.appVersion small{margin-left:auto;color:var(--muted)}
+.updateBanner{display:flex;align-items:center;margin-top:14px;padding-left:13px;border-radius:16px;color:var(--accent);background:var(--tint)}
+.updateBanner button:first-child{flex:1;justify-content:flex-start;min-height:46px;text-align:left;font-size:.87rem}
+.versionCard{display:grid;justify-items:center;gap:4px;text-align:center;padding:18px 14px;background:var(--surface);border-radius:20px;margin:14px 0 20px}
+.versionCard>svg{color:var(--accent);margin-bottom:6px}
+.versionCard small{color:var(--muted);font-size:.77rem}
+.versionCard p,.updateSwitch+p{font-size:.84rem;color:var(--muted);line-height:1.55;margin:8px 0 0}
+.updateSwitch{justify-content:space-between;font-size:.96rem}
 label{display:block;font-size:.86rem;font-weight:700;margin:13px 0 6px}
 input,select{font-size:16px;min-width:0;max-width:100%;display:block;background:var(--surface);width:100%;padding:10px;border:1px solid var(--border);border-radius:12px;min-height:44px;margin-top:6px;font-weight:550}
 .pair,.days,.step{display:grid;gap:9px;align-items:center;grid-template-columns:repeat(2,minmax(0,1fr))}
