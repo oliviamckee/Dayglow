@@ -1,0 +1,21 @@
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="alarmDismissed" android:enabled="true"
+        android:icon="@drawable/icon"
+        android:shortcutShortLabel="@string/dismiss_short"
+        android:shortcutLongLabel="@string/dismiss_long">
+        <intent android:action="app.daytrail.planner.ALARM_DISMISSED"
+            android:targetPackage="app.daytrail.planner"
+            android:targetClass="app.daytrail.planner.DismissShortcut"/>
+    </shortcut>
+    <shortcut android:shortcutId="arriveHome" android:enabled="true"
+        android:icon="@drawable/icon" android:shortcutShortLabel="@string/arrive_home">
+        <intent android:action="app.daytrail.planner.ARRIVE_HOME"
+            android:targetPackage="app.daytrail.planner" android:targetClass="app.daytrail.planner.HomeShortcut"/>
+    </shortcut>
+    <shortcut android:shortcutId="leaveWork" android:enabled="true"
+        android:icon="@drawable/icon" android:shortcutShortLabel="@string/leave_work"
+        android:shortcutLongLabel="@string/leave_long">
+        <intent android:action="app.daytrail.planner.LEAVE_WORK"
+            android:targetPackage="app.daytrail.planner" android:targetClass="app.daytrail.planner.HomeShortcut"/>
+    </shortcut>
+</shortcuts>

@@ -1,0 +1,8 @@
+<resources>
+    <string name="app_name">Dayglow</string>
+    <string name="dismiss_short">Alarm dismissed</string>
+    <string name="dismiss_long">Alarm dismissed</string>
+    <string name="arrive_home">Arrive home</string>
+    <string name="leave_work">Leaving work</string>
+    <string name="leave_long">Leaving school or work</string>
+</resources>

@@ -1,0 +1,72 @@
+const test=require('./preview');
+const assert=require('node:assert/strict');
+test(async page=>{
+  await page.evaluate(require('./care-fixture'));
+  const read=s=>page.evaluate(e=>eval(e),s);
+  const sheet=page.locator('dialog');
+  const input=name=>sheet.locator('[name="'+name+'"]');
+  const act=a=>page.locator('[data-act="'+a+'"]:visible').first().click();
+  const row=page.locator('.timeline [data-act=wakeLog]');
+  const submit=sheet.locator('button[type=submit]');
+  const day='2026-12-15';
+  const morning=delta=>read('plan(state,shift(today(),'+delta+')).find(i=>i.name==="Morning routine").minute');
+  await page.clock.setFixedTime(new Date(day+'T12:15:00'));await page.reload();
+  await act('upNow');
+  assert.equal(await morning(0),740);
+  await act('times');
+  const scheduled=sheet.locator('.line').filter({hasText:'Wake up'});
+  assert(await scheduled.getByText('7:00 AM · Every day').isVisible());
+  await act('close');await act('undoUp');
+  assert.equal(await morning(0),425);
+  await row.click();
+  assert.equal(await input('wakeTime').inputValue(),'');
+  await input('wakeTime').fill('13:00');assert(await submit.isDisabled());
+  await input('wakeTime').fill('09:00');assert(await submit.isEnabled());
+  await page.screenshot({path:'outputs/Log-wake.png'});
+  await submit.click();
+  assert.equal(await morning(0),545);
+  assert.equal(await morning(1),425);
+  assert.equal(await read('medSchedule(today()).find(i=>i.link===state.items[0].id).minute'),540);
+  await read('alarmDismissed(Date.now())');
+  assert.equal(await morning(0),545);
+  await page.reload();
+  await act('times');
+  assert(await scheduled.getByText('7:00 AM · Every day').isVisible());
+  await page.screenshot({path:'outputs/Daily-times.png'});
+  await act('close');await row.click();
+  assert.equal(await input('wakeTime').inputValue(),'09:00');
+  await input('wakeDay').fill('2026-12-16');assert(await submit.isDisabled());
+  await input('wakeDay').fill('2026-12-14');await input('wakeTime').fill('08:15');await submit.click();
+  assert.equal(await morning(-1),500);assert.equal(await morning(0),545);
+  await page.reload();await page.locator('nav [data-id=History]').click();
+  await page.getByText('Wake-ups',{exact:true}).click();
+  await page.screenshot({path:'outputs/Wake-history.png'});
+  await page.getByText('8:15 AM',{exact:true}).click();
+  await input('wakeTime').fill('08:45');await submit.click();
+  assert.equal(await morning(-1),530);
+  await page.getByText('8:45 AM',{exact:true}).click();await act('clearWake');
+  assert.equal(await morning(-1),425);
+  assert.equal(await morning(0),545);
+  // An old dismissal is retained by date and must not become a daily time.
+  await read('delete state.wakeLog;state.items[0].up={day:today(),minute:735,alarm:true};save()');
+  await page.reload();
+  assert(await read('state.wakeLog[today()].alarm && !state.items[0].up'));
+  await row.click();await input('wakeTime').fill('09:00');await submit.click();
+  assert.equal(await morning(0),545);
+  assert.equal(await read('state.items[0].time'),420);
+  // A matching upcoming alarm remains separate from today's manual log.
+  await read(`state.items[0].sync=true;wakeInfo={id:state.items[0].id,status:"matched",
+    next:+new Date("2026-12-16T08:00:00"),times:{"2026-12-15":450,"2026-12-16":480}};render()`);
+  assert.equal(await morning(1),485);
+  await act('times');
+  assert((await scheduled.innerText()).includes('8:00 AM · Every day'));
+  assert(!(await scheduled.innerText()).includes('9:00 AM'));
+  await act('close');await act('undoUp');
+  assert.equal(await morning(0),455);
+  await row.click();
+  for(const width of [320,360,412,600]){
+    await page.setViewportSize({width,height:720});
+    assert(await read('modal.scrollWidth<=modal.clientWidth && document.documentElement.scrollWidth<=innerWidth'));
+  }
+  console.log('Wake log, undo, daily schedule, backdating, sync, upgrade and linked plans passed.');
+});

@@ -1,0 +1,14 @@
+node_modules/
+build/
+signing/
+outputs/
+*.jks
+*.pass
+*.pem
+*.p12
+.env*
+*.keystore
+*.apk
+*.idsig
+.gradle/
+local.properties

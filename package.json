@@ -1,0 +1,16 @@
+{
+  "name": "dayglow",
+  "version": "0.8.0",
+  "description": "Dayglow offline routine planner",
+  "license": "MIT",
+  "scripts": {
+    "test": "node tests/app.js",
+    "preview": "node tests/preview.js"
+  },
+  "type": "commonjs",
+  "devDependencies": {
+    "@fontsource-variable/plus-jakarta-sans": "^5.3.1",
+    "playwright-core": "^1.66.0"
+  },
+  "private": true
+}
