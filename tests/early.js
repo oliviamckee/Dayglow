@@ -12,7 +12,7 @@ test(async page=>{
   let now=new Date('2026-12-15T16:00:00');
   const pass=async seconds=>{now=new Date(+now+seconds*1000);await page.clock.setFixedTime(now);};
   await pass(0);
-  await read('state.home=homeDefaults();save();render()');
+  await read('state.home=homeDefaults();state.home.after=[{name:"Take a shower",min:15}];save();render()');
   await chores();
   for(const width of [320,390]){
     await page.setViewportSize({width,height:844});

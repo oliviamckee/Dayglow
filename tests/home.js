@@ -11,6 +11,7 @@ test(async page=>{
   // Recreate a 0.5.0 installation, including a custom interval and a stale selection.
   await evaluate(`{
     const h=state.home;
+    delete h.after;h.shower=15;
     h.dry=120;h.bed=state.items[4].id;
     delete h.version;
     h.chores.pop();
@@ -80,7 +81,7 @@ test(async page=>{
   await save();
   await page.screenshot({path:'outputs/Cleaning.png'});
   await click('close');await click('arrive');await click('afternoon');
-  await click('showerEdit');
+  await click('arrivalSettings');
   assert.equal(await field('dry').count()+await field('bed').count(),0);
   await field('paired').check();await save();
   await click('close');

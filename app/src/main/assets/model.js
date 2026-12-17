@@ -28,11 +28,11 @@ function minutesFor(steps) {
   return Math.max(1,Math.round(steps.reduce((sum,s)=>sum+projectedSeconds(s),0)/60));
 }
 const duration=item=>minutesFor(item.steps);
-function showerStep(home) {
-  return {sid:'home-shower',name:'Take a shower',min:home.shower,shower:true};
+function isShower(step) {
+  return /^(?:take (?:a )?)?shower$/i.test(step.name.trim());
 }
 function buildAverages(data) {
-  for(const item of [...data.items,...data.home.chores]) {
+  for(const item of [...data.items,...data.home.chores,{steps:data.home.after||[]}]) {
     for(const s of item.steps) if(!s.sid) s.sid=newItem('time').id;
   }
   averages.clear();
@@ -241,7 +241,7 @@ function togglePause(run,now=Date.now()) {
   run.paused=!run.paused;
 }
 function activateStep(run,index,now=Date.now()) {
-  if(index<=run.index||!run.steps[index]||run.steps[index].shower||run.paused) return;
+  if(index<=run.index||!run.steps[index]||run.paused) return;
   accountForTime(run,now);
   run.steps.splice(run.index,0,run.steps.splice(index,1)[0]);
 }

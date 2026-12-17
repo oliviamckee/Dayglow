@@ -1,0 +1,20 @@
+name: Suggest an improvement
+description: Share a small annoyance, a wish, or an idea for a new feature.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping shape Dayglow! This is public. Use made-up examples and leave out personal schedules, medication names, locations and other private details.
+  - type: textarea
+    id: need
+    attributes:
+      label: What would you like to do?
+      description: Tell us where you got stuck or what would make your day easier.
+      placeholder: I'd like a shorter morning routine on weekends.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: How might it work?
+      description: A rough idea or sketch is welcome. It's fine to leave this blank.

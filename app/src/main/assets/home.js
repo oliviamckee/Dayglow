@@ -17,6 +17,9 @@ function dishwasher() {
   return newChore('Run dishwasher',[['Add detergent and start the dishwasher',2]]);
 }
 function migrateHome(h) {
+  // Keep the old step ID so the learned time follows a shower moved to another routine.
+  if(!Array.isArray(h.after)) h.after=[{sid:'home-shower',name:'Take a shower',min:h.shower||15}];
+  delete h.shower;
   if(h.version>=2) return;
   // Earlier versions had independent checklist and repeat settings.
   // Keep explicit dates. Only unscheduled cleaning routines need defaults.
@@ -29,7 +32,7 @@ function migrateHome(h) {
 }
 
 function homeDefaults() {
-  return {version:2,paired:false,shower:15,chores:[
+  return {version:2,paired:false,after:[],chores:[
     newChore('Collect packages',[['Collect packages',5]]),
     newChore('Wash clothes',[['Sort clothes and start a load',5]]),
     newChore('Wash bedding',[['Strip the bed and start the wash',8]]),
@@ -87,7 +90,15 @@ function showerOnly(l) {
   return l.key.startsWith('home-') && l.results.length===1 && l.results[0].shower;
 }
 function homeResultName(l) {
-  return showerOnly(l)?'Shower only':l.name;
+  return showerOnly(l)?'Shower only':l.key.startsWith('home-') && !l.results.some(s=>s.chore)?'After chores':l.name;
+}
+function homeLabel(steps) {
+  if(!steps.length) return 'Daily chores';
+  return steps.length===1 && isShower(steps[0])?'Chores & shower':'Chores + '+steps.length+' step'+(steps.length===1?'':'s');
+}
+function choreCount(n,after) {
+  const extra=after.length===1 && isShower(after[0])?'shower':after.length+' step'+(after.length===1?'':'s');
+  return n+' chore'+(n===1?'':'s')+(after.length?' + '+extra:'');
 }
 function reopenHome(key) {
   const log=state.log[key];
@@ -105,11 +116,11 @@ function homeRow(day) {
   const log=!run && !pending && latest && !latest.reopened && latest.results.some(s=>s.chore)?latest:null;
   if(!run && !log && day<today()) return '';
   const due=state.home.chores.filter(c=>choreDue(c,day)).length;
-  const complete=log?.done && log.results.some(s=>s.shower) && log.results.every(s=>!s.skip);
+  const complete=log?.done && log.results.every(s=>!s.skip);
   const count=log?new Set(log.results.filter(s=>s.chore).map(s=>s.chore)).size:0;
   const subtitle=run?'Step '+(run.index+1)+' of '+run.steps.length:
-    complete?count+' chore'+(count===1?'':'s')+' + shower':
-    log?log.results.filter(s=>!s.skip).length+' of '+log.results.length+' steps':due?due+' due · Chores & shower':'Chores & shower';
+    complete?choreCount(count,log.results.filter(s=>!s.chore)):
+    log?log.results.filter(s=>!s.skip).length+' of '+log.results.length+' steps':(due?due+' due · ':'')+homeLabel(state.home.after);
   const action=run?'runner':log?'summary':current?'arrive':'cleaning';
   const label=run?'Resume':log?'Review':current?'Start':'View';
   const titleAction=complete?action:current&&!run?'arrive':action;
@@ -160,9 +171,15 @@ function showAfternoon() {
       <small>${duration(c)} min</small>`+icon('edit',17),'line editLine','Edit '+c.name,c.id)).join('')}
     ${button('choreNew',icon('plus',17)+'Add a daily chore','link')}
     <div class="libraryGroup">
-    ${button('showerEdit',icon('home',20)+`<span class="grow"><b>Shower & arrival</b><small>${minutesFor([showerStep(h)])} min shower · Samsung shortcut</small></span>`+icon('right',17),'scheduleLink')}
-    ${cleaningLink()}</div>
+    ${afterLink(h.after)}
+    ${cleaningLink()}
+    ${button('arrivalSettings',icon('home',20)+'<span class="grow"><b>Samsung arrival shortcut</b></span>'+icon('right',17),'scheduleLink')}</div>
     ${button(state.run?.home?'runner':'arrive',icon('play',15)+(state.run?.home?'Resume':'Choose today’s chores'),'wide green')}`);
+}
+function afterLink(steps) {
+  const hint=steps.length?steps.map(s=>isShower(s)?'Shower':esc(s.name)).join(' · '):'Add personal care or other steps';
+  return button('editAfter',icon('heart',19)+`<span class="grow"><b>After chores</b><small>${hint}</small></span>`+
+    (steps.length?`<small>${minutesFor(steps)} min</small>`:'')+icon('edit',17),'scheduleLink');
 }
 function arrival() {
   if(state.run) {
@@ -184,7 +201,7 @@ function arrival() {
       <p>Pick what needs doing today. Leave the rest unchecked.</p>${checks.map(row).join('')}`:''}
     ${due.length?`<h3 class="choreHeading due">${icon('calendar',19)}Cleaning due</h3>
       <p>These stay on the list until you finish them.</p>${due.map(row).join('')}`:''}
-    ${button('showerEdit',icon('moon',18)+'<span class="grow">Shower</span><small>'+minutesFor([showerStep(h)])+' min</small>'+icon('edit',16),'line')}
+    ${afterLink(h.after)}
     <div class="actions">${button('choreNew',icon('plus',16)+'Add chore','link')}${button('afternoon',icon('sliders',16)+'Manage chores','link')}</div>
     <div class="arrivalFoot" aria-live="polite"><small id="selectedCount"></small>
     ${button('startHome','','wide green')}</div>`);
@@ -197,12 +214,15 @@ function choreSteps(c) {
   return c.steps.map(s=>({...s,chore:c.id,group:c.name}));
 }
 function arrivalSteps() {
-  return [...chosenChores().flatMap(choreSteps),showerStep(state.home)];
+  return [...chosenChores().flatMap(choreSteps),...state.home.after.map(s=>({...s,shower:isShower(s)}))];
 }
 function updateArrival() {
-  const steps=arrivalSteps(),n=chosenChores().length;
-  $('#selectedCount').textContent=n ? n+' chore'+(n===1?'':'s')+' + shower · '+steps.length+' steps':'No chores selected · Shower only';
-  modal.querySelector('[data-act="startHome"]').textContent=(n?'Start checklist':'Start shower')+' · '+homeTime(minutesFor(steps));
+  const steps=arrivalSteps(),n=chosenChores().length,only=steps.length===1 && steps[0].shower;
+  $('#selectedCount').textContent=n?choreCount(n,state.home.after):only?'No chores selected · Shower only':
+    steps.length?'After chores only':'Choose a chore or add a step';
+  const start=modal.querySelector('[data-act="startHome"]');
+  start.disabled=!steps.length;
+  start.textContent=steps.length?(only?'Start shower':'Start checklist')+' · '+homeTime(minutesFor(steps)):'Start checklist';
 }
 function updateChoice(id,checked) {
   if(checked) homeSelection.add(id);else homeSelection.delete(id);
@@ -215,6 +235,7 @@ function startHome() {
   // Snapshot the visible picker so no delayed input event can drop a selection.
   homeSelection=new Set([...modal.querySelectorAll('[data-choose]:checked')].map(el=>el.dataset.choose));
   const steps=arrivalSteps();
+  if(!steps.length) return updateArrival();
   delete state.home.selection;homeSelection.clear();
   const item={id:'home-'+newItem('time').id,name:afternoonName,steps};
   state.run={...begin(item,today()),home:true};
@@ -302,13 +323,10 @@ function logClean(c,day=today()) {
     button('close','Done','wide green'));
 }
 
-function showerEdit() {
+function arrivalSettings() {
   origin=panel;
   const h=state.home;
-  show('showerEdit','Arrival settings',`<form>
-    <label>Starting shower estimate in minutes<input type="number" inputmode="numeric" min="1" max="180" name="shower" required value="${h.shower}"></label>
-    ${learned(showerStep(h))?averageLine(showerStep(h)):''}
-    <h3>Samsung arrival shortcut</h3>
+  show('arrivalSettings','Samsung arrival shortcut',`<form>
     <label class="syncToggle"><span class="grow">Only after school or work</span><input type="checkbox" name="paired" role="switch" ${h.paired?'checked':''}></label>
     <p>In Modes and Routines, run “Leaving school or work” at departure and “Arrive home” on arrival. With this switch on, the home shortcut needs a departure in the last 24 hours. You can always start the afternoon routine yourself.</p>
     <button class="wide green" type="submit">Save</button></form>`);
@@ -360,12 +378,9 @@ function homeSubmit(e) {
     if(previewCleanDate(input)) logClean(findChore(e.target.dataset.chore),input.value);
     return;
   }
-  if(panel==='showerEdit') {
-    const f=new FormData(e.target);
-    Object.assign(state.home,{shower:Number(f.get('shower')),paired:f.has('paired')});
-    save();
-    if(origin==='arrive') arrival();else showAfternoon();
-    return;
+  if(panel==='arrivalSettings') {
+    state.home.paired=e.target.elements.paired.checked;
+    save();return showAfternoon();
   }
   readChore();
   const c=cleanDraft;
@@ -408,7 +423,8 @@ function homeAction(action,id) {
     case 'arrive': return arrival();
     case 'reopenHome': return reopenHome(id);
     case 'cleaning': return showCleaning();
-    case 'showerEdit': return showerEdit();
+    case 'arrivalSettings':return arrivalSettings();
+    case 'editAfter':return edit({afterChores:true,kind:'routine',name:'After chores',steps:state.home.after});
     case 'cleanNew':return choreEdit('',true);
     case 'choreNew':case 'choreEdit':return choreEdit(id);
     case 'startHome':return startHome();

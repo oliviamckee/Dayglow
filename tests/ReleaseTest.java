@@ -13,8 +13,8 @@ public class ReleaseTest {
     public static void main(String[] args) throws Exception {
         if(args.length>0 && "--live".equals(args[0])) {
             DayglowRelease live=DayglowRelease.parse(DayglowRelease.fetch());
-            System.out.println(live.version+" "+live.download+" newer than 0.8.0="+live.newerThan("0.8.0")+
-                " newer than 0.9.0="+live.newerThan("0.9.0"));
+            System.out.println(live.version+" "+live.download+" newer than 0.9.0="+live.newerThan("0.9.0")+
+                " newer than 0.10.0="+live.newerThan("0.10.0"));
             expect(live.download!=null);
             return;
         }

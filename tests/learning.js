@@ -13,7 +13,7 @@ test(async page=>{
   await pass(0);await page.reload();
   assert.equal(await projected(),34);
   // Bring the bathroom clean forward for today's timing test.
-  await read('state.home.chores[4].due=today();save();render()');
+  await read('state.home.after=[{name:"Take a shower",min:15}];state.home.chores[4].due=today();save();render()');
   await pick();
   await bathroom().check();
   await sheet.getByRole('button',{name:'Edit Bathroom deep clean'}).click();

@@ -204,7 +204,7 @@ function libraryRow(i) {
   const id=i?.id||'';
   const demand=i?.onDemand;
   const art=scene(routineArt(i||state.home));
-  const meta=home?'Daily chores & shower':demand?detail(i):
+  const meta=home?homeLabel(state.home.after):demand?detail(i):
     i.link?describe(i):clock(i.minute)+' · '+recurrence(i);
   const open=home?(live?'runner':'arrive'):'details';
   const editAction=home?'afternoon':'edit';
@@ -429,7 +429,7 @@ function details(id) {
 function edit(i) {
   previousPanel=panel;
   draft=copy(i);
-  if (!i.onDemand && !get(i.id) && date!==today() && tab==='Plan') draft.once=date;
+  if (!i.afterChores && !i.onDemand && !get(i.id) && date!==today() && tab==='Plan') draft.once=date;
   editor();
 }
 function option(v,selected,label) {
@@ -466,8 +466,110 @@ function wakeSettings(i) {
       <p>Save and test with a temporary alarm. Your phone may need to be unlocked. Sync only reads the alarm time. No reminder is needed.</p>
     </details>`;
 }
+const careSets=[
+  {name:'Shower',icon:'drops',steps:[['Take a shower',15],['Dry hair',10],['Apply deodorant',1],['Get dressed',5]]},
+  {name:'Skincare',icon:'sparkles',steps:[['Wash face',2],['Apply serum',1],['Moisturize',2],['Apply sunscreen',2]]},
+  {name:'Daily basics',icon:'heart',steps:[['Floss',2],['Brush teeth',3],['Brush hair',2]]}
+];
+let stepScroll=0;
+function stepEditor(i) {
+  const move=i.steps.find(s=>s.fromRoutine);
+  return `<div class="stepHeading"><h3>Steps</h3>${button('personalCare',icon('sparkles',17)+'Personal care','carePicker')}</div>
+    <div class="steps">${i.steps.map((s,k)=>`<div class="step">
+    <input aria-label="Step ${k+1}" data-prop="step-${k}" placeholder="Step ${k+1}" value="${esc(s.name)}" maxlength="64" required>
+    ${numberInput('min-'+k,s.min)}<small>min</small>
+    ${k?ib('up','up','Move step up',k):'<span></span>'}
+    ${i.afterChores||i.steps.length>1?ib('remove','close','Remove step',k):''}</div>`).join('')}</div>
+    ${button('step',icon('plus',17)+'Add step','link')}
+    ${move?`<p>Saving moves the shower from ${esc(move.fromRoutine==='home'?afternoonName:get(move.fromRoutine).name)}.</p>`:
+      i.steps.some(isShower)?'<p>To move your shower, open Personal care in the routine you want it in.</p>':''}`;
+}
+function showerSources() {
+  return [{id:'home',name:afternoonName,steps:state.home.after},...state.items.filter(i=>i.kind==='routine')]
+    .filter(i=>i.id!==(draft.afterChores?'home':draft.id) && (i.id==='home'||i.steps.length>1))
+    .map(i=>({...i,step:i.steps.find(isShower)}))
+    .filter(i=>i.step?.sid && !state.meds.items.some(m=>m.stepId===i.step.sid));
+}
+function personalCare() {
+  stepScroll=modal.scrollTop;
+  const sources=showerSources();
+  show('personalCare','Personal care',`<form>
+    <p>Pick steps for ${esc(draft.name.trim()||'your routine')}. You can change the order and minutes before saving.</p>
+    ${careSets.map((set,k)=>`<section class="careSet">
+      <header>${icon(set.icon,19)}<h3 class="grow">${set.name}</h3>${button('careSet','Select all','link','Select all · '+set.name,k)}</header>
+      ${set.steps.map(([name,min],j)=>{
+        const exists=draft.steps.some(s=>s.name.trim().toLowerCase()===name.toLowerCase()||(!k&&!j&&isShower(s)));
+        return `<label class="choice"><input type="checkbox" name="pick" value="${k}-${j}" ${exists?'disabled checked':''}>
+          <span class="grow">${name}</span><small>${exists?'Added':min+' min'}</small></label>
+          ${k===0 && j===0 && !exists && sources.length?`<div id="showerChoice" hidden><label>Already in ${sources.map(i=>esc(i.name)).join(', ')}<select name="source">
+            ${sources.map(i=>option(i.id,'','Move from '+i.name)).join('')}${option('','','Add another shower')}</select></label></div>`:''}`;
+      }).join('')}</section>`).join('')}
+    <div class="saveBar">${button('backToSteps',icon('left',16)+'Back','link')}<button class="green" type="submit" disabled>Add steps</button></div></form>`);
+  updatePersonalCare();
+}
+function updatePersonalCare() {
+  const choices=modal.querySelectorAll('[name=pick]:checked:enabled');
+  const choice=$('#showerChoice');
+  if(choice) choice.hidden=!modal.querySelector('[value="0-0"]').checked;
+  modal.querySelectorAll('.careSet').forEach((group,k)=>{
+    const toggle=group.querySelector('button');
+    const label=group.querySelector('input:enabled:not(:checked)')?'Select all':'Clear';
+    toggle.textContent=label;
+    toggle.setAttribute('aria-label',label+' · '+careSets[k].name);
+    toggle.disabled=!group.querySelector('input:enabled');
+  });
+  const add=modal.querySelector('[type=submit]');
+  add.disabled=!choices.length;
+  add.textContent=choices.length?'Add '+choices.length+' step'+(choices.length===1?'':'s'):'Add steps';
+}
+function toggleCareSet(k) {
+  const group=modal.querySelectorAll('.careSet')[k],on=!!group.querySelector('input:enabled:not(:checked)');
+  group.querySelectorAll('input:enabled').forEach(c=>c.checked=on);
+  updatePersonalCare();
+}
+function backToSteps() {
+  editor();modal.scrollTop=stepScroll;
+}
+function addPersonalCare(form) {
+  const checked=[...form.querySelectorAll('[name=pick]:checked:enabled')];
+  if(!checked.length) return;
+  const groups=new Set();
+  const steps=checked.map(input=>{
+    const [k,j]=input.value.split('-').map(Number);
+    groups.add(k);
+    const [name,min]=careSets[k].steps[j];
+    const source=!k&&!j && showerSources().find(i=>i.id===form.elements.source?.value);
+    return source?{...source.step,fromRoutine:source.id}:{name,min};
+  });
+  if(!draft.name.trim() && !get(draft.id)) draft.name=groups.size===1?careSets[[...groups][0]].name:'Personal care';
+  if(draft.steps.length===1&&!draft.steps[0].name.trim()&&!draft.steps[0].sid) draft.steps=[];
+  draft.steps.push(...steps);
+  backToSteps();
+  modal.querySelector('.steps .step:last-child')?.scrollIntoView({block:'center'});
+}
+// Moving is deferred until Save, so cancelling or removing the inserted step leaves the source alone.
+function applyCareMoves(item) {
+  const moves=item.steps.filter(s=>s.fromRoutine);
+  if(!moves.length) return true;
+  const s=moves[0],source=showerSources().find(i=>i.id===s.fromRoutine && i.step.sid===s.sid);
+  if(moves.length!==1 || !source || !isShower(s)) {
+    feedback('Remove the moved shower and add a new step instead.');return false;
+  }
+  if(source.id==='home'?state.run?.home:state.run?.key.startsWith(source.id+'@')) {
+    feedback('Finish the other routine before moving its shower.');return false;
+  }
+  source.steps.splice(source.steps.indexOf(source.step),1);
+  delete s.fromRoutine;
+  return true;
+}
 function editor() {
   const i=draft, routine=i.kind==='routine',exists=get(i.id);
+  if(i.afterChores) {
+    show('edit','After chores',`<form><p>These steps follow the chores you choose. You can also do them on their own. Leave this list empty for chores only.</p>
+      ${stepEditor(i)}
+      <div class="saveBar"><small id="estimate"></small><button class="green" type="submit">Save</button></div></form>`);
+    return estimate();
+  }
   const choices=state.items.filter(a=>a.kind==='time');
   const schedule=i.onDemand?'onDemand':i.link;
   const todayOrSelected=date<today()?today():date;
@@ -479,13 +581,7 @@ function editor() {
     `<div class="pair"><label>${i.bedtime?'Usual bedtime':i.sync?'Fallback time':'Time'}<input type="time" data-prop="time" value="${inputTime(i.time)}" required></label>
      <label>Repeat<select data-prop="repeat">${option('repeat',i.once?'once':'repeat','Weekly')}${option('once',i.once?'once':'repeat','Once')}</select></label></div>
      ${i.once?`<label>Date<input type="date" min="1900-01-01" max="9999-12-31" data-prop="once" value="${i.once||todayOrSelected}" required></label>`:dayPicker}`;
-  const steps=routine?`<h3>Steps</h3><div class="steps">
-    ${i.steps.map((s,k)=>`<div class="step">
-    <input aria-label="Step ${k+1}" data-prop="step-${k}" placeholder="Step ${k+1}" value="${esc(s.name)}" maxlength="64" required>
-    ${numberInput('min-'+k,s.min)}<small>min</small>
-    ${k?ib('up','up','Move step up',k):'<span></span>'}
-    ${i.steps.length>1?ib('remove','close','Remove step',k):''}</div>`).join('')}</div>
-    ${button('step',icon('plus',17)+'Add step','link')}`:'';
+  const steps=routine?stepEditor(i):'';
   const title=i.wake?'Wake-up schedule':i.bedtime?'Bedtime schedule':(exists?'Edit ':'New ')+(routine?'routine':'daily time');
   show('edit',title,`<form>
     <label>Name<input data-prop="name" value="${esc(i.name)}" maxlength="48" placeholder="${routine?'After work':'Leave for work'}" required></label>
@@ -502,6 +598,10 @@ function editor() {
   estimate();
 }
 function estimate() {
+  if(draft.afterChores) {
+    $('#estimate').textContent=draft.steps.length?'Estimated · '+duration(draft)+' min':'Chores only';
+    return;
+  }
   if(draft.onDemand) {
     $('#estimate').textContent='On demand · '+duration(draft)+' min';
     return;
@@ -526,6 +626,7 @@ function redrawEditor(focus) {
 
 modal.addEventListener('input',e=>{
   const input=e.target,prop=input.dataset.prop,v=input.value;
+  if(panel==='personalCare') return updatePersonalCare();
   if(input.id==='autoUpdates') return native.setAutoUpdates(input.checked);
   if(panel==='wakeLog') return wakeFields(input.name==='wakeDay');
   if(panel==='medPast') return pastCareFields(input.name!=='whichDay');
@@ -564,6 +665,7 @@ function feedback(msg) {
 }
 modal.addEventListener('submit',e=>{
   e.preventDefault();
+  if(panel==='personalCare') return addPersonalCare(e.target);
   if(panel==='meal') {
     const f=e.target;
     return logMeal(f.dataset.key,f.elements.eaten.valueAsNumber/60000,Number(f.dataset.expected));
@@ -584,15 +686,21 @@ modal.addEventListener('submit',e=>{
     return;
   }
   if(panel==='medEdit'||panel==='medFeed') return medSubmit(e.target);
-  if(panel==='choreEdit'||panel==='showerEdit'||panel==='pastClean') return homeSubmit(e);
+  if(panel==='choreEdit'||panel==='arrivalSettings'||panel==='pastClean') return homeSubmit(e);
   const i=draft;
   i.name=i.name.trim();
   i.steps.forEach(s=>s.name=s.name.trim());
   if (!i.name||i.steps.some(s=>!s.name)) return feedback('Enter a name for each item.');
-  if(!i.onDemand&&!i.link&&!i.days&&!i.once) return feedback('Choose at least one day.');
+  if(!i.afterChores&&!i.onDemand&&!i.link&&!i.days&&!i.once) return feedback('Choose at least one day.');
   if(i.bedtime && i.followAlarm && !goalEnabled(i)) return feedback('Enter a sleep goal of at least one minute.');
   if(duration(i)>1439) return feedback('Keep routines under 24 hours.');
-  if (state.run?.key.startsWith(i.id+'@')) return feedback('Finish the checklist before editing.');
+  if (i.afterChores?state.run?.home:state.run?.key.startsWith(i.id+'@')) return feedback('Finish the checklist before editing.');
+  if(!applyCareMoves(i)) return;
+  if(i.afterChores) {
+    state.home.after=i.steps;
+    save();render();
+    return previousPanel==='arrive'?arrival():showAfternoon();
+  }
   calculate(i,state.items);
   const old=get(i.id);
   const checkAlarm=i.sync && (!old?.sync || old?.from!==i.from || old?.to!==i.to);
@@ -661,7 +769,7 @@ function drawChecklist() {
       ${care?.entry?icon('check',20):'<span class="tickBox"></span>'}<span class="grow"><small>${r.paused?'Paused':care?.entry?status:'Now'}</small>
       <b>${care?.entry?'Continue':title}</b>${care?'<small>'+(care.entry?esc(care.m.name):status)+'</small>':''}</span></button>`;
     return heading+`<div class="checkRow later"><span class="nextDot"></span><span class="grow">${title}${care?.entry?'<small>'+status+'</small>':''}</span>
-      ${s.shower||r.paused?'':button('activate','Do now','link','Work on '+s.name,i)}</div>`;
+      ${r.paused?'':button('activate','Do now','link','Work on '+s.name,i)}</div>`;
   }).join('');
   main.innerHTML=`<section class="checklist">
     <header>${ib('home','down','Return to plan')}<b>${done} of ${r.steps.length} done</b>${button('stop','End','link')}</header>
@@ -683,7 +791,7 @@ function averageLine(s) {
 }
 function averagesPanel() {
   const groups=[...state.items.filter(i=>i.kind==='routine'),...state.home.chores,
-    {name:'Shower',steps:[showerStep(state.home)]}].filter(i=>i.steps.some(learned));
+    {name:'After chores',steps:state.home.after}].filter(i=>i.steps.some(learned));
   if(!groups.length) return emptyHistory('Step averages','As you check off steps, Dayglow learns how long they usually take. Finish a routine to see your first averages.');
   return `<h3>Step averages</h3><p>Tap a routine to see how each step contributes to your next estimate.</p>
     ${groups.map(i=>`<details class="averageGroup"><summary>
@@ -706,10 +814,11 @@ function summary(key) {
       <small>${s.skip?'Skipped':timeText(s.elapsed)}</small></div>`;
   }).join('');
   const onlyShower=showerOnly(l);
-  const canRestart=key.startsWith('home-') && key.endsWith('@'+today()) && !state.run && !onlyShower;
+  const noChores=key.startsWith('home-') && !l.results.some(s=>s.chore);
+  const canRestart=key.startsWith('home-') && key.endsWith('@'+today()) && !state.run && !noChores;
   const title=onlyShower?(l.done?'Shower logged':'Shower skipped'):l.done?'Routine complete':'Routine review';
   show('summary',title,`<h3>${esc(homeResultName(l))} · ${elapsed(l)}</h3>
-    ${onlyShower?'<p>No chores were selected. Your home checklist is still available.</p>':''}
+    ${noChores?'<p>No chores were selected. Your home checklist is still available.</p>':''}
     ${dates}${steps}
     ${l.results.some(s=>s.sid&&!s.skip&&s.elapsed>0)?'<p class="sleepNote">Exclude an unusual time to keep it out of future estimates. It stays in your history.</p>':''}
     ${button('close','Done','wide green')}
@@ -854,6 +963,9 @@ function dispatch(action,id) {
       redrawEditor();break;
     case 'symbol': draft.icon=id;redrawEditor();break;
     case 'step': draft.steps.push({name:'',min:5});redrawEditor('step-'+(draft.steps.length-1));break;
+    case 'personalCare':personalCare();break;
+    case 'backToSteps':backToSteps();break;
+    case 'careSet':toggleCareSet(k);break;
     case 'up': [draft.steps[k],draft.steps[k-1]]=[draft.steps[k-1],draft.steps[k]];redrawEditor();break;
     case 'remove': draft.steps.splice(k,1);redrawEditor();break;
     case 'delete': deletePrompt();break;

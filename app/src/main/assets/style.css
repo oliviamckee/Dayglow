@@ -170,6 +170,17 @@ input,select{font-size:16px;min-width:0;max-width:100%;display:block;background:
 .days button{background:var(--tint);font-size:.83rem;min-height:42px;border-radius:12px}
 .step{grid-template-columns:minmax(0,1fr) 56px auto 34px 34px;gap:5px;margin-bottom:9px}
 .step input{margin:0}
+.stepHeading,.careSet header{display:flex;align-items:center;justify-content:space-between;gap:9px}
+.stepHeading{margin:17px 0 12px}
+.stepHeading h3,.careSet h3{margin:0}
+.carePicker{background:var(--tint);color:var(--accent);padding:10px 14px;border-radius:15px;min-height:42px;font-size:.9rem}
+.careSet{padding:5px 14px 3px;background:var(--surface);border:1px solid var(--border);border-radius:20px;margin:12px 0}
+.careSet header{color:var(--accent)}
+.careSet h3{color:var(--ink);font-size:1rem}
+.careSet .choice{padding:11px 0;border-bottom:0;border-top:1px solid var(--border)}
+.careSet .choice:has(:disabled){color:var(--muted)}
+#showerChoice{padding:0 0 6px}
+#showerChoice label{margin-top:0;color:var(--accent)}
 .step .ib{width:34px}
 .step input[type=number]{padding:8px 3px;text-align:center;appearance:textfield}
 input::-webkit-inner-spin-button{appearance:none}

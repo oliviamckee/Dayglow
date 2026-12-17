@@ -2,7 +2,7 @@
 
 A quiet routine planner for Android that works offline. Build a day around when you actually wake up, check off tasks without watching a countdown, and let future estimates improve with use.
 
-**[Download the Android APK](https://github.com/oliviamckee/Dayglow/releases/latest)** · [Setup and testing](#build-and-test) · [MIT license](LICENSE)
+**[Download the Android APK](https://github.com/oliviamckee/Dayglow/releases/latest)** · [See how it works](#what-you-can-do) · [Suggest an improvement](https://github.com/oliviamckee/Dayglow/issues/new?template=idea.yml) · [Contribute](#help-improve-dayglow) · [MIT license](LICENSE)
 
 | Neon Cats | Neon City | Forest Friends | Little Haven |
 |:---:|:---:|:---:|:---:|
@@ -26,10 +26,40 @@ To check manually or turn off automatic checks, open **Today → palette → App
 
 ## What you can do
 
-- **Routines** can start at a fixed time or move with another event. Start a checklist, pause when needed, and check off steps as you finish. **History → Averages** shows estimates based on recorded step times. Skips and pauses don’t count. Exclude an unusual recording from the session review.
-- **Afternoon** offers a daily selection of chores and suggests scheduled cleaning only when due. Finish chores before the shower. Do a clean early or log a past clean to move the next due date. A manual record doesn’t change the timing averages.
-- **Meals and care** have separate check-ins. Choose **I ate** on the plan or **Mark as eaten** on a standalone meal notification. Care reminders can follow a daily time, a routine step or a separate pet feeding time. Items with the same alert time share a notification. Use **Log past dose** to backdate an entry or **Care log** to correct it.
-- **Sleep** estimates the time between a bedtime and the next wake-up. Review weekly averages and edit individual nights in **History → Sleep**. An optional sleep goal moves bedtime when a matching next-morning phone alarm is visible. Otherwise the usual bedtime applies.
+### Build a routine that fits your day
+
+Link a morning routine to wake-up, work backward from bedtime, or save a checklist for the next time friends come over. Tap any screenshot to see it full size. The examples use fictional data.
+
+| Pick a routine | Choose personal care steps | Start on demand |
+|:---|:---|:---|
+| ![Routines grouped into planned, on demand and schedules](docs/routines.png) | ![Wash face and moisturize selected for an evening routine](docs/personal-care.png) | ![Six steps to get ready for company](docs/company.png) |
+| Tap a pencil to edit. Use **+** in the section where you want to add something. | Choose **Personal care** for shower, skincare or everyday steps. Edit the order and minutes before saving. | **Company coming over** stays off the daily plan. Start it whenever you need it. |
+
+**Prefer a morning shower?** Edit **Morning routine → Personal care → Take a shower**. If your shower is currently in the afternoon, choose **Move from Afternoon routine**, add the step and save. Moving keeps the timing history. Choose **Add another shower** to keep both. For chores only, leave **Afternoon routine → After chores** empty.
+
+### See how a 34-minute clean becomes a better estimate
+
+| Choose what needs doing | Work through the steps | See what Dayglow learned |
+|:---|:---|:---|
+| ![Bathroom deep clean selected from the chores due today](docs/choose-chores.png) | ![Bathroom cleaning checklist with one highlighted step and pause and skip controls](docs/bathroom.png) | ![Bathroom clean now estimated at 38 minutes using recorded step averages](docs/averages.png) |
+| Pick daily chores as needed. Recurring cleans appear when due. This example adds a shower afterward. | Tap the highlighted step when finished. Pause for a break, skip a step or choose **Do now** to switch tasks. | In **History → Averages**, two recordings of 5 and 9 minutes give a 7-minute estimate for the first step. Pauses and skipped steps don’t count. |
+
+Use **Routines → Cleaning schedule** to clean early or log a past clean. The next due date follows the day you did it. Manual entries leave timing averages alone. To leave out an unusual time, open the session in History and tap **Exclude**.
+
+### Fit reminders and sleep around your schedule
+
+| Meals and care | Sleep history | Sleep goal |
+|:---|:---|:---|
+| ![Care check-ins grouped by wake-up, before dinner, dinner and bedtime](docs/meds-today.png) | ![A week with three nights logged and an average of 7 hours 50 minutes](docs/sleep.png) | ![An eight-hour sleep goal suggests 11 PM for a 7 AM alarm](docs/sleep-goal.png) |
+| Link check-ins to a daily time, a routine step or a separate pet feeding time. Choose alerts for each item. | Review estimated sleep from bedtime to wake-up. Tap a night in **History → Sleep** to correct it. | Set a goal to adjust bedtime to a matching morning alarm. Without a match, Dayglow keeps your usual bedtime. |
+
+Meals and care have separate check-ins. Tap **I ate** or use **Mark as eaten** on a standalone meal notification. In **Meds**, use **Log past dose** to add a missed entry or **Care log** to correct it.
+
+## Help improve Dayglow
+
+What would make your day easier? Small suggestions are welcome. You don’t need to write code to [share an idea](https://github.com/oliviamckee/Dayglow/issues/new?template=idea.yml) or [report a bug](https://github.com/oliviamckee/Dayglow/issues/new?template=bug.yml). [Browse existing issues](https://github.com/oliviamckee/Dayglow/issues) to join a conversation. These posts are public, so please use sample data and hide private details in screenshots.
+
+Have a fix or feature ready? [Read the contribution guide](CONTRIBUTING.md) and open a [pull request](https://github.com/oliviamckee/Dayglow/compare). The maintainer reviews proposed changes and decides what to merge and release.
 
 ## Optional Android features
 

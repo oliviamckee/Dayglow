@@ -225,22 +225,22 @@ const {chromium}=require('playwright-core');
     await page.evaluate(()=>goBack());
     assert.equal(await page.locator('dialog').isVisible(),false);
     const home=page.locator('.timeline .arrivalCard');
-    assert(await home.getByText('Chores & shower').isVisible());
+    assert(await home.getByText('Daily chores').isVisible());
     await home.getByText('Start').click();
     assert(await page.locator('dialog').getByText('Run dishwasher').isVisible());
     assert.equal(await page.locator('dialog').getByText(/Bathroom deep clean|Kitchen deep clean|Clean floors/).count(),0);
     assert.deepEqual(await page.evaluate(()=>scheduledChores().map(c=>[c.unit,c.due])),
       await page.evaluate(()=>[['weeks',shift(today(),7)],['months',shift(today(),14)],['months',shift(today(),28)]]));
     await page.locator('dialog').getByRole('checkbox',{name:/Collect packages/}).check();
-    assert(await page.locator('dialog').getByText('Start checklist · 20 min').isVisible());
+    assert(await page.locator('dialog').getByText('Start checklist · 5 min').isVisible());
     await page.getByLabel('Close',{exact:true}).click();
     assert.equal(await page.evaluate(()=>arriveFromShortcut()),true);
     assert(await page.locator('dialog').getByRole('checkbox',{name:/Collect packages/}).isChecked());
     await page.locator('dialog').getByRole('checkbox',{name:/Collect packages/}).uncheck();
     assert(await page.locator('dialog').getByText('Tidy the entryway').isVisible());
     await page.locator('dialog').getByText('Wash bedding',{exact:true}).click();
-    await page.locator('dialog').getByText('Start checklist · 23 min').click();
-    assert.equal(await page.evaluate(()=>JSON.parse(raw).run.steps.at(-1).shower),true);
+    await page.locator('dialog').getByText('Start checklist · 8 min').click();
+    assert.equal(await page.evaluate(()=>JSON.parse(raw).run.steps.length),1);
     await page.clock.setFixedTime(new Date('2026-12-16T09:30:00'));
     await page.evaluate(()=>{
       window.screenQueries=[];

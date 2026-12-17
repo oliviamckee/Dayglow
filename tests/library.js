@@ -38,8 +38,8 @@ test(async page=>{
   await tap('Edit Collect packages',sheet);
   assert.equal(await sheet.locator('[name=mode]').inputValue(),'0');
   await sheet.locator('button[type=submit]').click();
-  await sheet.getByText('Shower & arrival').click();
-  assert(await sheet.locator('input[name=shower]').isVisible());
+  await sheet.getByText('After chores').click();
+  assert(await sheet.getByText('Personal care').isVisible());
   await sheet.locator('button[type=submit]').click();
   await tap('Choose today’s chores',sheet);
   assert(await sheet.getByRole('checkbox',{name:/Collect packages/}).isVisible());

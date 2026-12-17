@@ -36,6 +36,8 @@ try {
   if ($LASTEXITCODE) {throw 'UI checks failed'}
   node tests\home.js
   if ($LASTEXITCODE) {throw 'Home routine checks failed'}
+  node tests\personal-care.js
+  if ($LASTEXITCODE) {throw 'Personal care checks failed'}
   node tests\learning.js
   if ($LASTEXITCODE) {throw 'Step timing or projection checks failed'}
   node tests\demand.js
