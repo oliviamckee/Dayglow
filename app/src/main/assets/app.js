@@ -922,8 +922,8 @@ function dispatch(action,id) {
     case 'appearance':showAppearance();break;
     case 'updates':showUpdates();break;
     case 'checkUpdates':native.checkUpdates();break;
-    case 'downloadUpdate':native.openUpdate(true);break;
-    case 'releaseNotes':native.openUpdate(false);break;
+    case 'installUpdate':showUpdates();native.installUpdate(id);break;
+    case 'releaseNotes':native.openRelease();break;
     case 'dismissUpdate':native.dismissUpdate(id);updateStatusChanged();break;
     case 'mode':case 'palette':case 'collection':setTheme(action,id);break;
     case 'art':pickArt(id);break;

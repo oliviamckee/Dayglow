@@ -66,12 +66,39 @@ function showAppearance() {
 function updateInfo() {
   return JSON.parse(native.updateStatus());
 }
+function updateView(u) {
+  const percent=u.progress>=0?` ${Number(u.progress)}%`:'';
+  const version=esc(u.available);
+  const details={
+    downloading:['Downloading'+percent,u.permission?'Dayglow will check the file and open the Android installer.':
+      'Android may ask you to allow installs from Dayglow. Return here after approving.'],
+    verifying:['Checking update…','Verifying the file and its signing certificate.'],
+    settings:['Waiting for permission','Allow installs from Dayglow in Android settings, then come back.'],
+    preparing:['Opening installer…','Android will ask you to approve the update.'],
+    confirm:['Waiting for Android','Confirm the update in the Android installer.'],
+    ready:['Ready to install','The download is saved. Tap Install to continue.','Install'],
+    permission:['Permission needed','Allow installs from Dayglow, then return to the app. Your current version still works.','Open settings'],
+    blocked:['Android blocked this update','Check your device’s installation policy. Your current version is still installed.','Try again'],
+    storage:['Not enough space','Free up space on your phone, then try again.','Try again'],
+    invalid:['Update couldn’t be verified','The file didn’t match this app or release. Nothing was installed. Check for a new release.','Retry download'],
+    failed:['Download interrupted','Check your connection and free space, then try again.','Retry download'],
+    installFailed:['Installation interrupted','Your current version is still installed. Try again or open the GitHub release.','Try again']
+  }[u.phase];
+  if(details) return {title:details[0],hint:details[1],action:details[2],busy:!details[2]};
+  return {title:`Dayglow ${version} is available`,action:u.downloadable?'Update':'',
+    hint:!u.downloadable?'Open the release to see the available installation options.':
+      u.permission?'Dayglow will download and verify the update. Tap Update when Android asks.':
+      'On the first update, allow installs from Dayglow in Android settings, then come back to confirm.'};
+}
 function updateBanner() {
   const u=updateInfo();
   if(!u.available || u.available===u.dismissed) return '';
+  const view=updateView(u);
+  const quick=!u.checking && u.downloadable && (!u.phase||u.phase==='ready');
   return `<div class="updateBanner">
-    ${button('updates',icon('download',18)+'Dayglow '+esc(u.available)+' is available'+icon('right',16))}
-    ${ib('dismissUpdate','close','Dismiss this update',u.available)}
+    ${button('updates',icon('download',18)+(u.phase?view.title:'Dayglow '+esc(u.available)+(quick?'':' is available'))+icon('right',16))}
+    ${quick?button('installUpdate',view.action,'quickUpdate','',u.available):''}
+    ${view.busy?'':ib('dismissUpdate','close','Dismiss this update',u.available)}
   </div>`;
 }
 function updateStatusChanged() {
@@ -80,23 +107,24 @@ function updateStatusChanged() {
   if(panel==='updates') showUpdates();
 }
 function showUpdates() {
-  const u=updateInfo();
-  const title=u.available?'Dayglow '+esc(u.available)+' is available':
+  const u=updateInfo(),view=updateView(u);
+  const title=u.available?view.title:
     u.checking?'Checking for updates…':u.failed?'Couldn’t reach GitHub':u.checked?'You’re up to date':'Dayglow '+esc(u.installed);
   const last=u.checked?new Date(u.checked).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'';
   show('updates','App updates',`<section class="versionCard" aria-live="polite">
     ${icon(u.available?'download':u.checked&&!u.failed&&!u.checking?'check':'phone',26)}
     <strong>${title}</strong>
     ${u.checked?`<small>Installed ${esc(u.installed)} · Last checked ${esc(last)}</small>`:''}
-    ${u.failed&&!u.checking?'<p>Check your connection and try again.</p>':''}
-    ${u.available?`${u.downloadable?button('downloadUpdate','Download update','wide green'):''}
-      ${button('releaseNotes',u.downloadable?'View release notes':'Open release on GitHub','wide soft')}
-      <p>Open the downloaded APK and tap <b>Update</b>. Keep your current app installed to keep your plan.</p>`:''}
-    <button class="wide soft" data-act="checkUpdates" ${u.checking?'disabled':''}>${u.checking?'Checking…':u.failed?'Try again':'Check now'}</button>
+    ${u.failed&&!u.checking&&!view.busy?'<p>Couldn’t refresh the release. Check your connection.</p>':''}
+    ${u.available?`${view.busy?`<progress max="100" aria-label="Update progress" ${u.phase==='downloading'&&u.progress>=0?'value="'+Number(u.progress)+'"':''}></progress>`:''}
+      <p>${view.hint}</p>
+      ${view.action&&!u.checking?button('installUpdate',view.action,'wide green','',u.available):''}
+      ${view.busy?'':button('releaseNotes',u.downloadable?'View release notes':'Open release on GitHub','wide soft')}`:''}
+    ${view.busy?'':`<button class="wide soft" data-act="checkUpdates" ${u.checking?'disabled':''}>${u.checking?'Checking…':u.failed?'Try again':'Check now'}</button>`}
     </section>
     <label class="syncToggle updateSwitch">Check automatically
       <input type="checkbox" id="autoUpdates" role="switch" ${u.automatic?'checked':''}></label>
-    <p>Dayglow checks GitHub when you open the app, about once a day. Your plan stays on this device. You choose when to download.</p>`);
+    <p>Dayglow checks GitHub about once a day when you open the app. You decide when to update. Your plan stays on your phone.</p>`);
 }
 function setTheme(key,value) {
   state.appearance={...appearance(),[key]:value};

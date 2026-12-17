@@ -17,7 +17,8 @@ const {chromium}=require('playwright-core');
         updateStatus:()=>JSON.stringify(updateState),
         setAutoUpdates:value=>updateState.automatic=value,
         checkUpdates:()=>{updateState.checking=true;updateStatusChanged()},
-        openUpdate:download=>window.download=download,
+        openRelease:()=>window.notesOpened=true,
+        installUpdate:version=>{window.requested=version;updateState.phase='downloading';updateStatusChanged()},
         dismissUpdate:version=>updateState.dismissed=version,
         nightMode:()=>window.night,
         windowColors:(bg,dark)=>window.colors=[bg,dark],
@@ -62,20 +63,43 @@ const {chromium}=require('playwright-core');
     assert(await page.locator('[data-act=checkUpdates]').isDisabled());
     await page.evaluate(()=>{Object.assign(updateState,{failed:true,checking:false});updateStatusChanged()});
     await page.getByRole('button',{name:'Try again'}).click();
-    await page.evaluate(()=>{Object.assign(updateState,{failed:false,checking:false,available:'0.10.0',downloadable:true});updateStatusChanged()});
+    const update=props=>page.evaluate(props=>{Object.assign(updateState,props);updateStatusChanged()},props);
+    await update({failed:false,checking:false,installed:'0.11.0',available:'0.11.1',downloadable:true});
     await page.screenshot({path:'outputs/AppUpdates.png'});
     await action('releaseNotes');
-    assert.equal(await page.evaluate(()=>window.download),false);
-    await action('downloadUpdate');
-    assert.equal(await page.evaluate(()=>window.download),true);
+    assert(await page.evaluate(()=>window.notesOpened));
+    await page.locator('dialog').getByRole('button',{name:'Update',exact:true}).click();
+    assert.equal(await page.evaluate(()=>window.requested),'0.11.1');
+    await update({progress:65});
+    assert.equal(await page.getByRole('progressbar').getAttribute('value'),'65');
+    assert.equal(await page.locator('[data-act=installUpdate]').count(),0);
+    await page.screenshot({path:'outputs/AppUpdating.png'});
+    for(const phase of ['verifying','preparing','settings','confirm']) {
+      await update({phase});
+      assert.equal(await page.locator('[data-act=installUpdate],[data-act=checkUpdates]').count(),0);
+    }
+    for(const phase of ['permission','blocked','invalid','failed','storage','installFailed','ready']) {
+      await update({phase});
+      assert(await page.locator('dialog [data-act=installUpdate]').isEnabled());
+    }
+    assert(await page.locator('dialog').getByRole('button',{name:'Install',exact:true}).isVisible());
+    await action('close');
+    await update({phase:'',permission:true});
+    await page.setViewportSize({width:320,height:740});
+    assert(await page.evaluate(()=>document.body.scrollWidth<=innerWidth));
+    await page.screenshot({path:'outputs/UpdateBanner.png'});
+    await page.locator('.quickUpdate').click();
+    assert(await page.getByRole('progressbar').isVisible());
+    await page.setViewportSize({width:375,height:812});
+    await update({phase:'ready'});
     await action('close');
     await page.locator('.updateBanner [data-act=updates]').click();
     await action('close');
     await action('dismissUpdate');
     assert.equal(await page.locator('.updateBanner').count(),0);
-    await page.evaluate(()=>{Object.assign(updateState,{available:'0.11.0',downloadable:false});updateStatusChanged()});
+    await update({available:'0.12.0',downloadable:false,phase:''});
     await page.locator('.updateBanner [data-act=updates]').click();
-    assert.equal(await page.locator('[data-act=downloadUpdate]').count(),0);
+    assert.equal(await page.locator('[data-act=installUpdate]').count(),0);
     await page.evaluate(()=>{updateState.available='';updateStatusChanged();closeSheet()});
     await page.evaluate(async()=>{
       for(const file of ['scenes','city','forest','haven']){

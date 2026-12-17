@@ -1,6 +1,8 @@
 package app.daytrail.planner;
 
 import org.json.*;
+import java.io.*;
+import java.net.URL;
 
 public class ReleaseTest {
     static void expect(boolean value) {
@@ -10,12 +12,23 @@ public class ReleaseTest {
         try { DayglowRelease.parse(fixture.toString()); throw new AssertionError(); }
         catch(JSONException expected) {}
     }
+    static void reject(byte[] data,int expected,String hash) throws Exception {
+        try {
+            UpdateDownload.copy(new ByteArrayInputStream(data),null,expected,hash,p->{});
+            throw new AssertionError("Bad download accepted");
+        } catch (IOException | SecurityException expectedFailure) {}
+    }
     public static void main(String[] args) throws Exception {
         if(args.length>0 && "--live".equals(args[0])) {
             DayglowRelease live=DayglowRelease.parse(DayglowRelease.fetch());
-            System.out.println(live.version+" "+live.download+" newer than 0.9.0="+live.newerThan("0.9.0")+
-                " newer than 0.10.0="+live.newerThan("0.10.0"));
-            expect(live.download!=null);
+            System.out.println(live.version+" "+live.download+" newer than 0.10.1="+live.newerThan("0.10.1")+
+                " newer than 0.11.0="+live.newerThan("0.11.0"));
+            expect(live.installable());
+            File output=File.createTempFile("tested-release-",".apk",new File("build"));
+            try {
+                UpdateDownload.download(live,output,p->{});
+                System.out.println(output.length()+" bytes verified with release SHA-256 "+live.sha256);
+            } finally {output.delete();}
             return;
         }
         String tag="v0.10.0", name="Dayglow-0.10.0.apk";
@@ -26,6 +39,22 @@ public class ReleaseTest {
             .put("draft",false).put("prerelease",false).put("body","## [Download]("+raw+")");
         DayglowRelease release=DayglowRelease.parse(fixture.toString());
         expect(raw.equals(release.download));
+        expect(!release.installable());
+        String hash="ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
+        fixture.put("body","[Download]("+raw+")\r\n**SHA-256** \r\n\r\n`"+hash+"`");
+        expect(hash.equals(DayglowRelease.parse(fixture.toString()).sha256));
+        byte[] abc={97,98,99};
+        ByteArrayOutputStream copied=new ByteArrayOutputStream();
+        UpdateDownload.copy(new ByteArrayInputStream(abc),copied,3,hash,p->expect(p==100));
+        expect(java.util.Arrays.equals(copied.toByteArray(),abc));
+        reject(abc,4,hash);
+        reject(abc,UpdateDownload.LIMIT+1,hash);
+        reject(new byte[0],-1,hash);
+        reject(new byte[]{97,98,100},3,hash);
+        expect(UpdateDownload.assetHost(new URL("https://release-assets.githubusercontent.com/file")));
+        for(String bad:new String[]{"http://objects.githubusercontent.com/file","https://objects.githubusercontent.com.example/",
+            "https://other@objects.githubusercontent.com/file","https://objects.githubusercontent.com:8443/file"})
+            expect(!UpdateDownload.assetHost(new URL(bad)));
         expect(release.newerThan("0.9.99") && !release.newerThan("0.10.0") && !release.newerThan("1.0.0"));
         for(String bad:new String[]{raw.replace(sha,"main"),raw.replace("oliviamckee","other"),
                 raw.replace("0.10","0.11"),raw+"?redirect",raw.replace(".com/",".com.example/")}) {
@@ -35,6 +64,8 @@ public class ReleaseTest {
         JSONObject file=new JSONObject().put("state","uploaded").put("name",name).put("browser_download_url",asset);
         fixture.put("assets",new JSONArray().put(file));
         expect(asset.equals(DayglowRelease.parse(fixture.toString()).download));
+        file.put("digest","sha256:"+hash);
+        expect(hash.equals(DayglowRelease.parse(fixture.toString()).sha256));
         file.put("browser_download_url",asset.replace("github.com","example.com"));
         expect(DayglowRelease.parse(fixture.toString()).download==null);
         invalid(fixture.put("draft",true));

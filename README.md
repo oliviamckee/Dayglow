@@ -20,7 +20,11 @@ A quiet routine planner for Android that works offline. Build a day around when 
 
 Starting with 0.9.0, Dayglow checks for a stable GitHub release when you open or resume the app. After a successful check it waits 24 hours. After a failed check it can retry on the next open at least an hour later.
 
-Tap the update notice on **Today**, choose **Download update**, then open the APK from your browser and tap **Update**. If Android asks for permission to install apps from your browser, you can turn that permission back off afterward. If the update fails, keep Dayglow installed to protect your saved plan.
+**On 0.11.0 or later**, tap **Update** on Today. Dayglow downloads the APK privately and checks its SHA-256 checksum, package name, version and signing certificate. Confirm **Update** in Android’s installer. The first time, Android may ask you to allow installs from Dayglow. If you choose to allow it, return to Dayglow to continue. You can revoke this permission afterward.
+
+If you leave during a download, look for **Install** on Today when you return. If your device blocks in-app installation, the release notes still link to the APK. Keep Dayglow installed to protect your saved plan.
+
+**Upgrading from an older version?** Open the [latest release](https://github.com/oliviamckee/Dayglow/releases/latest) on your phone, download the APK, open it from Downloads and tap **Update**. This gets you the in-app updater for future releases.
 
 To check manually or turn off automatic checks, open **Today → palette → App updates**. Dismissing a notice hides only that version. You can still get it here.
 
@@ -74,7 +78,7 @@ Have a fix or feature ready? [Read the contribution guide](CONTRIBUTING.md) and 
 
 Dayglow stores your plan, check-ins, routine timings and preferences locally. No account or analytics service is used. Uninstalling or clearing app data removes the saved plan. This project includes generic starter routines and synthetic test cases. No care reminders are set up for new users.
 
-The internet permission is used to check the public GitHub releases API. Automatic checks are on by default. GitHub receives standard network information such as your IP address. Dayglow sends no plan data, check-ins, device ID or installed version. Version comparison happens on your phone. Downloads and release notes open outside the app only when you request them.
+The internet permission is used to check GitHub and download requested updates. Automatic checks are on by default. GitHub receives standard network information such as your IP address. Dayglow sends no plan data, check-ins, device ID or installed version. Version comparison happens on your phone. The install permission lets Dayglow request an update of itself after you tap Update. Android asks for confirmation. Release notes open outside the app.
 
 ## Build and test
 
@@ -92,7 +96,9 @@ The verification script checks the package, JVM scheduling and notification logi
 
 ## Publishing updates
 
-Increment the Android version code and use a numeric three-part version name. Sign with the same key. Publish a stable GitHub release tagged **vX.Y.Z** on this repository. Attach **Dayglow-X.Y.Z.apk** or link it in the release notes using a Markdown link to **https://raw.githubusercontent.com/oliviamckee/Dayglow/FULL_COMMIT_SHA/Dayglow-X.Y.Z.apk** with the full 40-character commit hash. If neither download matches, the app offers the release page instead. Forks should change the repository in DayglowRelease.java before distribution.
+Increment the Android version code and use a numeric three-part version name. Sign with the same key. Publish a stable GitHub release tagged **vX.Y.Z** on this repository. Attach **Dayglow-X.Y.Z.apk** or link it in the release notes using a Markdown link to **https://raw.githubusercontent.com/oliviamckee/Dayglow/FULL_COMMIT_SHA/Dayglow-X.Y.Z.apk** with the full 40-character commit hash.
+
+Include **SHA-256** followed by the APK’s 64-character hex checksum in the release notes. GitHub’s SHA-256 asset digest also works for attachments. The updater accepts APKs up to 32 MiB. If a supported download or checksum is missing, Dayglow offers the release page instead. Forks should change the repository in DayglowRelease.java before distribution.
 
 ## Credits and license
 

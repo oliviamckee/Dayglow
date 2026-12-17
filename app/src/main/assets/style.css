@@ -158,6 +158,8 @@ dialog::backdrop{background:#100c2280}
 .appVersion small{margin-left:auto;color:var(--muted)}
 .updateBanner{display:flex;align-items:center;margin-top:14px;padding-left:13px;border-radius:16px;color:var(--accent);background:var(--tint)}
 .updateBanner button:first-child{flex:1;justify-content:flex-start;min-height:46px;text-align:left;font-size:.87rem}
+.quickUpdate{background:var(--accent);color:var(--onAccent);border-radius:14px;padding:8px 13px;font-size:.86rem;min-height:38px}
+.versionCard progress{width:100%;accent-color:var(--accent);margin-top:12px}
 .versionCard{display:grid;justify-items:center;gap:4px;text-align:center;padding:18px 14px;background:var(--surface);border-radius:20px;margin:14px 0 20px}
 .versionCard>svg{color:var(--accent);margin-bottom:6px}
 .versionCard small{color:var(--muted);font-size:.77rem}

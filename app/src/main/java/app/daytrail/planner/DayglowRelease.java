@@ -17,11 +17,15 @@ final class DayglowRelease {
         "/([a-f0-9]{40})/Dayglow-([0-9.]+)\\.apk\\)");
     final String version;
     final String download;
+    final String sha256;
+    private static final Pattern HASH=Pattern.compile("(?i)sha-256[ *:`\\r\\n]+([0-9a-f]{64})(?![0-9a-f])");
 
-    private DayglowRelease(String version,String download) {
+    private DayglowRelease(String version,String download,String hash) {
         this.version=version;
         this.download=download;
+        this.sha256=hash;
     }
+    boolean installable() { return download!=null && sha256!=null; }
     boolean newerThan(String installed) {
         Matcher a=VERSION.matcher(version), b=VERSION.matcher(installed);
         if(!a.matches() || !b.matches()) return false;
@@ -43,18 +47,24 @@ final class DayglowRelease {
             throw new JSONException("Invalid stable release");
         String version=tag.substring(1);
         String name="Dayglow-"+version+".apk";
+        Matcher digest=HASH.matcher(release.optString("body"));
+        String hash=digest.find()?digest.group(1):null;
         String asset=PAGE+"download/"+tag+"/"+name;
         JSONArray files=release.optJSONArray("assets");
         for(int i=0;files!=null && i<files.length();i++) {
             JSONObject f=files.getJSONObject(i);
             if(name.equals(f.optString("name")) && "uploaded".equals(f.optString("state")) &&
-               asset.equals(f.optString("browser_download_url"))) return new DayglowRelease(version,asset);
+               asset.equals(f.optString("browser_download_url"))) {
+                String value=f.optString("digest");
+                if(value.matches("sha256:[A-Fa-f0-9]{64}")) hash=value.substring(7);
+                return new DayglowRelease(version,asset,hash);
+            }
         }
         // The release can instead link a file pinned to a specific commit on the downloads branch.
         Matcher link=RAW.matcher(release.optString("body"));
         while(link.find()) if(version.equals(link.group(2)))
-            return new DayglowRelease(version,"https://raw.githubusercontent.com/"+REPO+"/"+link.group(1)+"/"+name);
-        return new DayglowRelease(version,null);
+            return new DayglowRelease(version,"https://raw.githubusercontent.com/"+REPO+"/"+link.group(1)+"/"+name,hash);
+        return new DayglowRelease(version,null,null);
     }
     static String fetch() throws IOException,JSONException {
         HttpURLConnection request=(HttpURLConnection)new URL(API).openConnection();
@@ -75,7 +85,8 @@ final class DayglowRelease {
                 JSONObject response=new JSONObject(new String(out.toByteArray(),StandardCharsets.UTF_8));
                 DayglowRelease checked=parse(response.toString());
                 // Cache only the validated fields, never the release notes.
-                response.put("body",checked.download==null?"":"("+checked.download+")");
+                response.put("body",checked.download==null?"":"("+checked.download+")"+
+                    (checked.sha256==null?"":"\nSHA-256 "+checked.sha256));
                 JSONObject cache=new JSONObject();
                 for(String field:new String[]{"tag_name","draft","prerelease","html_url","body"})
                     cache.put(field,response.get(field));

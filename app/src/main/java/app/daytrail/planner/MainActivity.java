@@ -22,11 +22,11 @@ public class MainActivity extends Activity {
     private final SharedPreferences.OnSharedPreferenceChangeListener updateListener = (prefs, key) -> {
         if ("attempt".equals(key)) updateChanged();
     };
-    private void updateChanged() {
+    void updateChanged() {
         if (ready) web.evaluateJavascript("updateStatusChanged()",null);
     }
     private void checkUpdates(boolean manual) {
-        if (checking || !ready) return;
+        if (checking || !ready || UpdateInstaller.busy()) return;
         if (!manual && (!updates.getBoolean("automatic",true) ||
                 !DayglowRelease.due(System.currentTimeMillis(),updates.getLong("attempt",0),
                     !updates.getBoolean("failed",false)))) return;
@@ -183,9 +183,18 @@ public class MainActivity extends Activity {
     }
     @Override protected void onResume() {
         super.onResume();
+        UpdateInstaller.resume(this);
         ReminderReceiver.refresh(this, null, false);
         if (ready) web.evaluateJavascript("refreshPlan()", null);
         checkUpdates(false);
+    }
+    @Override protected void onPause() {
+        UpdateInstaller.pause(this);
+        super.onPause();
+    }
+    @Override protected void onActivityResult(int request,int result,Intent data) {
+        super.onActivityResult(request,result,data);
+        UpdateInstaller.settingsResult(request);
     }
     @Override public void onRequestPermissionsResult(int code, String[] permissions, int[] results) {
         super.onRequestPermissionsResult(code, permissions, results);
@@ -221,7 +230,10 @@ public class MainActivity extends Activity {
             try {
                 return new JSONObject().put("installed",installed)
                     .put("available",next==null?"":next.version)
-                    .put("downloadable",next!=null && next.download!=null)
+                    .put("downloadable",next!=null && next.installable())
+                    .put("phase",UpdateInstaller.state(MainActivity.this,next))
+                    .put("progress",UpdateInstaller.progress())
+                    .put("permission",next!=null && getPackageManager().canRequestPackageInstalls())
                     .put("dismissed",updates.getString("dismissed",""))
                     .put("automatic",updates.getBoolean("automatic",true))
                     .put("checking",checking).put("failed",updates.getBoolean("failed",false))
@@ -240,11 +252,21 @@ public class MainActivity extends Activity {
             if (next!=null && next.version.equals(version))
                 updates.edit().putString("dismissed",version).apply();
         }
-        @JavascriptInterface public void openUpdate(boolean download) {
+        @JavascriptInterface public void installUpdate(String version) {
             runOnUiThread(() -> {
                 DayglowRelease next=availableUpdate();
-                String url=next==null?DayglowRelease.PAGE+"latest":
-                    download && next.download!=null?next.download:DayglowRelease.PAGE+"tag/v"+next.version;
+                if(!ready || checking || next==null || !next.version.equals(version)) {
+                    updateChanged();
+                    return;
+                }
+                updates.edit().remove("dismissed").apply();
+                UpdateInstaller.start(MainActivity.this,next);
+            });
+        }
+        @JavascriptInterface public void openRelease() {
+            runOnUiThread(() -> {
+                DayglowRelease next=availableUpdate();
+                String url=next==null?DayglowRelease.PAGE+"latest":DayglowRelease.PAGE+"tag/v"+next.version;
                 try {
                     startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(url)));
                 } catch (ActivityNotFoundException missing) {
