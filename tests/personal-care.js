@@ -22,7 +22,7 @@ test(async page=>{
   assert.deepEqual(await read('state.run.steps.map(s=>s.name)'),['Collect packages']);
   await page.locator('[data-act=done]').click();
   await act('close');
-  assert(await home.locator('.homeCheck').isVisible());
+  assert(await home.getByRole('button',{name:'Done'}).isVisible());
   // Simulate the previous release with a customized shower and a learned time.
   await read(`{
     delete state.home.after;state.home.shower=21;

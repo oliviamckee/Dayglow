@@ -256,10 +256,6 @@ input::-webkit-inner-spin-button{appearance:none}
 .homeBanner small{margin-top:2px;color:var(--muted);font-weight:600}
 .homeBanner .ib{margin:-4px -6px -4px 0}
 .homeMark{display:flex;justify-content:flex-end;color:var(--accent)}
-.homeFinished{padding:0}
-.homeFinished .cardTitle{padding:16px}
-.homeFinished .cardTitle b{display:flex;align-items:center;gap:8px}
-.homeCheck{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;flex:none;border-radius:50%;background:var(--accent);color:var(--onAccent)}
 .choice{display:flex;align-items:center;gap:11px;cursor:pointer;border-bottom:1px solid var(--border);padding:14px 0;margin:0;font-size:.93rem}
 .choice input{width:21px;height:21px;min-height:21px;margin:0;flex:none;accent-color:var(--accent)}
 .choice:has(input:checked){color:var(--accent)}
@@ -320,7 +316,7 @@ input::-webkit-inner-spin-button{appearance:none}
  .libraryRow .quickStart{padding:0 8px}
  .libraryRow:has(.quickStart) .libraryTitle{font-size:.86rem}
  .slot{grid-template-columns:39px 16px 1fr}
- .card:not(.homeFinished),.homeFinished .cardTitle{padding:13px}.cardTitle b{font-size:1rem}
+ .card{padding:13px}.cardTitle b{font-size:1rem}
  .step{grid-template-columns:minmax(0,1fr) 46px auto 29px 29px}
  .step .ib{width:29px}
  .week{gap:2px}

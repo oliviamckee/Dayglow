@@ -113,23 +113,25 @@ function homeRow(day) {
     .reverse().sort((a,b)=>b.at-a.at)[0];
   const pending=current && state.home.selection?.day===day &&
     state.home.selection.ids.some(id=>available(findChore(id)));
-  const log=!run && !pending && latest && !latest.reopened && latest.results.some(s=>s.chore)?latest:null;
+  // Only the steps started in this session count. Optional chores can all be left out.
+  const log=!run && !pending && !latest?.reopened && latest?.results.length?latest:null;
   if(!run && !log && day<today()) return '';
   const due=state.home.chores.filter(c=>choreDue(c,day)).length;
   const complete=log?.done && log.results.every(s=>!s.skip);
   const count=log?new Set(log.results.filter(s=>s.chore).map(s=>s.chore)).size:0;
   const subtitle=run?'Step '+(run.index+1)+' of '+run.steps.length:
+    complete && !count?(showerOnly(log)?'Shower':log.results.length+(log.results.length===1?' step':' steps'))+' · '+elapsed(log):
     complete?choreCount(count,log.results.filter(s=>!s.chore)):
     log?log.results.filter(s=>!s.skip).length+' of '+log.results.length+' steps':(due?due+' due · ':'')+homeLabel(state.home.after);
   const action=run?'runner':log?'summary':current?'arrive':'cleaning';
-  const label=run?'Resume':log?'Review':current?'Start':'View';
+  const label=run?'Resume':complete?'Done':log?'Review':current?'Start':'View';
   const titleAction=complete?action:current&&!run?'arrive':action;
-  const mark=complete?'<span class="homeCheck">'+icon('check',15)+'</span>':'';
+  const symbol=complete?'check':log||(!current&&!run)?'list':'play';
   return `<div class="slot task homeSlot">
     <span class="homeMark">${icon('home',21)}</span><div class="rail"><i></i></div>
-    <article class="card arrivalCard art-${routineArt(state.home)}${complete?' homeFinished':''}">${scene(routineArt(state.home))}
-    ${button(titleAction,'<b>'+afternoonName+mark+'</b><small>'+subtitle+'</small>','cardTitle',complete?afternoonName+' complete · View steps':'Open '+afternoonName,log?.key||'')}
-    ${complete?'':button(action,icon(log||(!current&&!run)?'list':'play',14)+label,'pill','',log?.key||'')}</article></div>`;
+    <article class="card arrivalCard art-${routineArt(state.home)}">${scene(routineArt(state.home))}
+    ${button(titleAction,'<b>'+afternoonName+'</b><small>'+subtitle+'</small>','cardTitle',complete?afternoonName+' complete · View steps':'Open '+afternoonName,log?.key||'')}
+    ${button(action,icon(symbol,14)+label,'pill','',log?.key||'')}</article></div>`;
 }
 function timeline(entries,day) {
   // Position the untimed check-in ahead of dinner without setting an alarm for it.

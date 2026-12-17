@@ -815,10 +815,10 @@ function summary(key) {
   }).join('');
   const onlyShower=showerOnly(l);
   const noChores=key.startsWith('home-') && !l.results.some(s=>s.chore);
-  const canRestart=key.startsWith('home-') && key.endsWith('@'+today()) && !state.run && !noChores;
+  const canRestart=key.startsWith('home-') && key.endsWith('@'+today()) && !state.run;
   const title=onlyShower?(l.done?'Shower logged':'Shower skipped'):l.done?'Routine complete':'Routine review';
   show('summary',title,`<h3>${esc(homeResultName(l))} · ${elapsed(l)}</h3>
-    ${noChores?'<p>No chores were selected. Your home checklist is still available.</p>':''}
+    ${noChores && l.done?'<p>Afternoon routine complete. No chores selected.</p>':''}
     ${dates}${steps}
     ${l.results.some(s=>s.sid&&!s.skip&&s.elapsed>0)?'<p class="sleepNote">Exclude an unusual time to keep it out of future estimates. It stays in your history.</p>':''}
     ${button('close','Done','wide green')}

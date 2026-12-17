@@ -44,6 +44,8 @@ Link a morning routine to wake-up, work backward from bedtime, or save a checkli
 | ![Bathroom deep clean selected from the chores due today](docs/choose-chores.png) | ![Bathroom cleaning checklist with one highlighted step and pause and skip controls](docs/bathroom.png) | ![Bathroom clean now estimated at 38 minutes using recorded step averages](docs/averages.png) |
 | Pick daily chores as needed. Recurring cleans appear when due. This example adds a shower afterward. | Tap the highlighted step when finished. Pause for a break, skip a step or choose **Do now** to switch tasks. | In **History → Averages**, two recordings of 5 and 9 minutes give a 7-minute estimate for the first step. Pauses and skipped steps don’t count. |
 
+Finish the steps you started to mark **Afternoon routine** done. A shower on its own counts. No separate arrival check-in is needed. Chores you leave unchecked stay out of the session, and any unfinished scheduled clean stays due.
+
 Use **Routines → Cleaning schedule** to clean early or log a past clean. The next due date follows the day you did it. Manual entries leave timing averages alone. To leave out an unusual time, open the session in History and tap **Exclude**.
 
 ### Fit reminders and sleep around your schedule
