@@ -22,6 +22,8 @@ Starting with 0.9.0, Dayglow checks for a stable GitHub release when you open or
 
 **On 0.11.0 or later**, tap **Update** on Today. Dayglow downloads the APK privately and checks its SHA-256 checksum, package name, version and signing certificate. Confirm **Update** in Android’s installer. The first time, Android may ask you to allow installs from Dayglow. If you choose to allow it, return to Dayglow to continue. You can revoke this permission afterward.
 
+Starting with 0.11.1, reopen Dayglow after installation to see **Updated to Dayglow** and the installed version on Today. You can dismiss this message or let it disappear after a day.
+
 If you leave during a download, look for **Install** on Today when you return. If your device blocks in-app installation, the release notes still link to the APK. Keep Dayglow installed to protect your saved plan.
 
 **Upgrading from an older version?** Open the [latest release](https://github.com/oliviamckee/Dayglow/releases/latest) on your phone, download the APK, open it from Downloads and tap **Update**. This gets you the in-app updater for future releases.

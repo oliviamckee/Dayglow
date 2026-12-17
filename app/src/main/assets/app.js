@@ -925,6 +925,7 @@ function dispatch(action,id) {
     case 'installUpdate':showUpdates();native.installUpdate(id);break;
     case 'releaseNotes':native.openRelease();break;
     case 'dismissUpdate':native.dismissUpdate(id);updateStatusChanged();break;
+    case 'acknowledgeUpdate':native.acknowledgeUpdate();updateStatusChanged();break;
     case 'mode':case 'palette':case 'collection':setTheme(action,id);break;
     case 'art':pickArt(id);break;
     case 'meal':mealSheet(id);break;

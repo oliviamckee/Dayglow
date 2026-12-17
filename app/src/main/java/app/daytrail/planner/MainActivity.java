@@ -18,6 +18,7 @@ public class MainActivity extends Activity {
     private boolean pendingHome;
     private SharedPreferences updates;
     private String installed;
+    private long updatedAt;
     private static volatile boolean checking;
     private final SharedPreferences.OnSharedPreferenceChangeListener updateListener = (prefs, key) -> {
         if ("attempt".equals(key)) updateChanged();
@@ -85,7 +86,9 @@ public class MainActivity extends Activity {
         updates=getSharedPreferences("app_updates",MODE_PRIVATE);
         updates.registerOnSharedPreferenceChangeListener(updateListener);
         try {
-            installed=getPackageManager().getPackageInfo(getPackageName(),0).versionName;
+            android.content.pm.PackageInfo info=getPackageManager().getPackageInfo(getPackageName(),0);
+            installed=info.versionName;
+            if (info.lastUpdateTime>info.firstInstallTime) updatedAt=info.lastUpdateTime;
         } catch (android.content.pm.PackageManager.NameNotFoundException impossible) {
             throw new IllegalStateException(impossible);
         }
@@ -229,6 +232,8 @@ public class MainActivity extends Activity {
             DayglowRelease next=availableUpdate();
             try {
                 return new JSONObject().put("installed",installed)
+                    .put("justUpdated",updatedAt>0 && System.currentTimeMillis()-updatedAt<86400000L
+                        && !installed.equals(updates.getString("acknowledged","")))
                     .put("available",next==null?"":next.version)
                     .put("downloadable",next!=null && next.installable())
                     .put("phase",UpdateInstaller.state(MainActivity.this,next))
@@ -246,6 +251,9 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void setAutoUpdates(boolean enabled) {
             updates.edit().putBoolean("automatic",enabled).apply();
             runOnUiThread(() -> MainActivity.this.checkUpdates(false));
+        }
+        @JavascriptInterface public void acknowledgeUpdate() {
+            updates.edit().putString("acknowledged",installed).apply();
         }
         @JavascriptInterface public void dismissUpdate(String version) {
             DayglowRelease next=availableUpdate();

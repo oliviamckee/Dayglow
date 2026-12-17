@@ -20,6 +20,7 @@ const {chromium}=require('playwright-core');
         openRelease:()=>window.notesOpened=true,
         installUpdate:version=>{window.requested=version;updateState.phase='downloading';updateStatusChanged()},
         dismissUpdate:version=>updateState.dismissed=version,
+        acknowledgeUpdate:()=>updateState.justUpdated=false,
         nightMode:()=>window.night,
         windowColors:(bg,dark)=>window.colors=[bg,dark],
         meals:()=>JSON.stringify(recordedMeals),
@@ -101,6 +102,16 @@ const {chromium}=require('playwright-core');
     await page.locator('.updateBanner [data-act=updates]').click();
     assert.equal(await page.locator('[data-act=installUpdate]').count(),0);
     await page.evaluate(()=>{updateState.available='';updateStatusChanged();closeSheet()});
+    await update({installed:'0.11.1',justUpdated:true,failed:true});
+    assert(await page.getByText('Updated to Dayglow 0.11.1').isVisible());
+    assert.equal(await page.locator('[data-act=installUpdate]').count(),0);
+    await page.screenshot({path:'outputs/Updated.png'});
+    await page.locator('.updateBanner [data-act=updates]').click();
+    assert(await page.getByText('Dayglow 0.11.1 is installed').isVisible());
+    await action('close');
+    await action('acknowledgeUpdate');
+    await update({failed:false});
+    assert.equal(await page.locator('.updateBanner').count(),0);
     await page.evaluate(async()=>{
       for(const file of ['scenes','city','forest','haven']){
         const img=new Image();img.src=file+'.webp';await img.decode();

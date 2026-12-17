@@ -92,6 +92,10 @@ function updateView(u) {
 }
 function updateBanner() {
   const u=updateInfo();
+  if(!u.available && u.justUpdated) return `<div class="updateBanner">
+    ${button('updates',icon('check',18)+'Updated to Dayglow '+esc(u.installed))}
+    ${ib('acknowledgeUpdate','close','Dismiss update confirmation')}
+  </div>`;
   if(!u.available || u.available===u.dismissed) return '';
   const view=updateView(u);
   const quick=!u.checking && u.downloadable && (!u.phase||u.phase==='ready');
@@ -109,7 +113,8 @@ function updateStatusChanged() {
 function showUpdates() {
   const u=updateInfo(),view=updateView(u);
   const title=u.available?view.title:
-    u.checking?'Checking for updates…':u.failed?'Couldn’t reach GitHub':u.checked?'You’re up to date':'Dayglow '+esc(u.installed);
+    u.checking?'Checking for updates…':u.justUpdated?'Dayglow '+esc(u.installed)+' is installed':
+    u.failed?'Couldn’t reach GitHub':u.checked?'You’re up to date':'Dayglow '+esc(u.installed);
   const last=u.checked?new Date(u.checked).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'';
   show('updates','App updates',`<section class="versionCard" aria-live="polite">
     ${icon(u.available?'download':u.checked&&!u.failed&&!u.checking?'check':'phone',26)}
