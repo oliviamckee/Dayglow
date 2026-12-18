@@ -29,10 +29,12 @@ public class ReminderReceiver extends BroadcastReceiver {
     static Notification.Builder builder(Context c, String key, String title, String text) {
         Intent open = new Intent(c, MainActivity.class).setData(Uri.fromParts("daytrail", key, null));
         PendingIntent tap = PendingIntent.getActivity(c, 0, open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
-        return new Notification.Builder(c, CHANNEL)
+        Notification.Builder note = new Notification.Builder(c, CHANNEL)
             .setSmallIcon(R.drawable.notice).setContentTitle(title).setContentText(text)
             .setContentIntent(tap).setAutoCancel(true).setCategory(Notification.CATEGORY_REMINDER)
             .setVisibility(Notification.VISIBILITY_PRIVATE).setTimeoutAfter(3600000);
+        if (Build.VERSION.SDK_INT>=29) note.setAllowSystemGeneratedContextualActions(false);
+        return note;
     }
     static void notifyUser(Context c, String key, String title, String text) {
         if (!enabled(c)) return;
@@ -87,11 +89,21 @@ public class ReminderReceiver extends BroadcastReceiver {
                 if (e != null && e.alarm <= now) {
                     String time = e.start.format(DateTimeFormatter.ofPattern("h:mm a", Locale.US));
                     if (care) {
-                        // All items at this instant share a single notification. Keep personal names private.
+                        // A routine-start alert opens the routine. Only direct care
+                        // reminders at this instant belong in the check-off group.
                         String anchor = item.optString("link");
                         if ("feeding".equals(anchor)) anchor = meds.getJSONObject("feed").optString("link");
-                        alerts.care(e.alarm, anchor, item.optString("wind"));
-                        batch.add(e,item,time);
+                        String wind=item.optString("wind");
+                        if (!wind.isEmpty()) {
+                            String key=wind+e.key.substring(e.key.lastIndexOf('@'));
+                            if (alerts.plan(e.alarm,wind) && !excluded.contains(key))
+                                notifyUser(c,key,item.optString("notice","Time for your routine"),
+                                    "Open routine · Care scheduled for "+time);
+                            alerts.care(e.alarm,"",wind);
+                        } else {
+                            alerts.care(e.alarm,anchor,"");
+                            batch.add(e,item,time);
+                        }
                     } else if (alerts.plan(e.alarm,id)) {
                         if(MealActions.meal(item)) MealActions.post(c,e,item.getString("name"),time,now);
                         else notifyUser(c, e.key, item.getString("name"), "Scheduled for " + time + " · Open your plan");

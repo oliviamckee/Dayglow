@@ -105,7 +105,7 @@ public final class CareActions extends BroadcastReceiver {
                     String key=it.next();
                     JSONObject m=current(items,key);
                     JSONObject entry=group.getJSONObject(key);
-                    if (reset || now<alarm || now-alarm>=HOUR || m==null || (checks!=null && checks.has(key))
+                    if (reset || now<alarm || now-alarm>=HOUR || m==null || !m.optString("wind").isEmpty() || (checks!=null && checks.has(key))
                         || !entry.getString("snapshot").equals(snapshot(m))
                         || goalMoved(m,entry,key,alarm,zone)) {
                         it.remove();
@@ -125,6 +125,7 @@ public final class CareActions extends BroadcastReceiver {
         }
 
         void add(Schedule.Event e, JSONObject m, String time) throws JSONException {
+            if (!m.optString("wind").isEmpty()) return;
             String tag=Long.toString(e.alarm);
             JSONObject group=groups.optJSONObject(tag);
             if (group==null) { group=new JSONObject();groups.put(tag,group); }
@@ -166,7 +167,6 @@ public final class CareActions extends BroadcastReceiver {
         Notification.Builder b=ReminderReceiver.builder(c,first,row.getString("title"),text)
             .setDeleteIntent(action(c,tag,"")).setOnlyAlertOnce(true).setTimeoutAfter(Math.max(1,timeout))
             .setAutoCancel(false);
-        if (Build.VERSION.SDK_INT>=29) b.setAllowSystemGeneratedContextualActions(false);
         int n=0;
         for (Iterator<String> it=group.keys();it.hasNext() && n<3;n++) {
             String key=it.next();
@@ -182,7 +182,7 @@ public final class CareActions extends BroadcastReceiver {
     static boolean record(JSONObject meds, JSONObject group, String key, long alarm, long now, ZoneId zone) throws JSONException {
         JSONObject log=meds.getJSONObject("checks");
         JSONObject m=current(meds.getJSONArray("items"),key);
-        if (!group.has(key) || m==null || log.has(key) || now<alarm || now-alarm>=HOUR ||
+        if (!group.has(key) || m==null || !m.optString("wind").isEmpty() || log.has(key) || now<alarm || now-alarm>=HOUR ||
             !group.getJSONObject(key).getString("snapshot").equals(snapshot(m))) return false;
         LocalTime time=Instant.ofEpochMilli(now).atZone(zone).toLocalTime();
         log.put(key,new JSONObject().put("name",m.getString("name")).put("at",now).put("source","notification")

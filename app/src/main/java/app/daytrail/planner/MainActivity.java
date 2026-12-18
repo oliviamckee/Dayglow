@@ -130,7 +130,7 @@ public class MainActivity extends Activity {
                         asset.equals("style.css") ? "text/css" :
                         asset.equals("jakarta.woff2") ? "font/woff2" :
                         asset.matches("(scenes|city|forest|haven)\\.webp") ? "image/webp" :
-                        asset.matches("(app|model|art|home|meds|bedtime|themes)\\.js") ? "application/javascript" : null;
+                        asset.matches("(app|model|art|home|meds|bedtime|themes|reorder)\\.js") ? "application/javascript" : null;
                     if (mime != null) try {
                         return new WebResourceResponse(mime, mime.startsWith("font") || mime.startsWith("image") ? null : "UTF-8",
                             getAssets().open(asset));

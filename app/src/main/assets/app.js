@@ -475,10 +475,10 @@ let stepScroll=0;
 function stepEditor(i) {
   const move=i.steps.find(s=>s.fromRoutine);
   return `<div class="stepHeading"><h3>Steps</h3>${button('personalCare',icon('sparkles',17)+'Personal care','carePicker')}</div>
-    <div class="steps">${i.steps.map((s,k)=>`<div class="step">
+    ${stepHint(i.steps)}<div class="steps">${i.steps.map((s,k)=>`<div class="step">
+    ${stepHandle(i.steps,k)}
     <input aria-label="Step ${k+1}" data-prop="step-${k}" placeholder="Step ${k+1}" value="${esc(s.name)}" maxlength="64" required>
     ${numberInput('min-'+k,s.min)}<small>min</small>
-    ${k?ib('up','up','Move step up',k):'<span></span>'}
     ${i.afterChores||i.steps.length>1?ib('remove','close','Remove step',k):''}</div>`).join('')}</div>
     ${button('step',icon('plus',17)+'Add step','link')}
     ${move?`<p>Saving moves the shower from ${esc(move.fromRoutine==='home'?afternoonName:get(move.fromRoutine).name)}.</p>`:
@@ -967,7 +967,8 @@ function dispatch(action,id) {
     case 'personalCare':personalCare();break;
     case 'backToSteps':backToSteps();break;
     case 'careSet':toggleCareSet(k);break;
-    case 'up': [draft.steps[k],draft.steps[k-1]]=[draft.steps[k-1],draft.steps[k]];redrawEditor();break;
+    case 'reorder':stepOptions(k);break;
+    case 'up':case 'down':moveStep(k,k+(action==='up'?-1:1),true);break;
     case 'remove': draft.steps.splice(k,1);redrawEditor();break;
     case 'delete': deletePrompt();break;
     case 'cancelDelete': editor();break;

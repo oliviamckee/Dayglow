@@ -335,9 +335,11 @@ function medFields() {
     if(opt.hidden&&opt.selected) fields.alert.value='at';
   }
   display('earlyMinutes',fields.alert.value==='early');
-  display('actionLabel',fields.alert.value!=='off');
-  $('#labelHint').hidden=fields.alert.value==='off';
   const m=readMed(form);
+  display('actionLabel',m.lead>=0 && !m.wind);
+  $('#labelHint').hidden=m.lead<0;
+  $('#labelHint').textContent=m.wind?'This reminder opens the routine. Check off care in Meds or a linked step.':
+    'Use a short label you’re comfortable showing on your phone.';
   compileMeds({items:state.items,meds:{items:[m],feed:copy(state.meds.feed)}});
   const displayItem=plan(state,today(),[m])[0]||m;
   $('#medPreview').textContent=Number.isFinite(displayItem.minute)?

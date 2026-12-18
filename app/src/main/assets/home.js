@@ -349,11 +349,11 @@ function drawChore() {
     <label>Next due<input type="date" name="due" required min="1900-01-01" max="9999-12-31" value="${c.due}"></label>
     <p>Stays due until you finish every step. The next interval starts when you finish.</p>`:'<p>Choose it on days you need it. Skipping it never makes it overdue.</p>'}
     <h3>Steps</h3><p>Set a starting time for each step. After you check it off, Dayglow uses your average.</p>
-    ${c.steps.map((s,k)=>`<div class="stepEdit"><div class="step">
+    ${stepHint(c.steps)}<div class="steps">${c.steps.map((s,k)=>`<div class="stepEdit"><div class="step">
+      ${stepHandle(c.steps,k)}
       <textarea rows="1" name="task${k}" aria-label="Step ${k+1}" maxlength="78" required>${esc(s.name)}</textarea>
       <input name="time${k}" type="number" aria-label="Step ${k+1} minutes" min="1" max="240" inputmode="numeric" required value="${s.min}"><small>min</small>
-      ${k?ib('choreUp','up','Move step up',k):'<span></span>'}
-      ${c.steps.length>1?ib('choreRemove','close','Remove step',k):''}</div>${learned(s)?averageLine(s):''}</div>`).join('')}
+      ${c.steps.length>1?ib('choreRemove','close','Remove step',k):''}</div>${learned(s)?averageLine(s):''}</div>`).join('')}</div>
     ${button('choreStep',icon('plus',17)+'Add step','link')}
     <div class="saveBar"><small id="choreError">Estimated · ${duration(c)} min</small><button type="submit" class="green">Save</button></div>
     ${findChore(c.id)?button('choreDelete','Delete task','wide danger'):''}
@@ -430,13 +430,12 @@ function homeAction(action,id) {
     case 'cleanNew':return choreEdit('',true);
     case 'choreNew':case 'choreEdit':return choreEdit(id);
     case 'startHome':return startHome();
-    case 'choreUp':case 'choreRemove':case 'choreStep': {
+    case 'choreRemove':case 'choreStep': {
       const k=Number(id),top=modal.scrollTop;
       readChore();
       const list=cleanDraft.steps;
       if(action==='choreStep') list.push({name:'',min:5});
       if(action==='choreRemove') list.splice(k,1);
-      if(action==='choreUp') [list[k-1],list[k]]=[list[k],list[k-1]];
       drawChore();modal.scrollTop=top;
       if(action==='choreStep') modal.querySelector('[name="task'+(list.length-1)+'"]').focus();
       break;

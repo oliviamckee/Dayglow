@@ -9,8 +9,9 @@ function bedtimeCutoff(day) {
   const alarm=wake && wake.ignoreAlarmDay!==day && (wake.sync || state.items.some(goalEnabled)) &&
     goalAlarm(wake,shift(day,-1));
   if(!alarm && !entry) return;
-  const minute=alarm?alarm.minute:entry.minute;
-  return {at:+new Date(day+'T'+inputTime(minute)),minute,source:alarm?'alarm':'wake-up'};
+  const useAlarm=alarm && (!entry || alarm.minute<=entry.minute);
+  const minute=useAlarm?alarm.minute:entry.minute;
+  return {at:+new Date(day+'T'+inputTime(minute)),minute,source:useAlarm?'alarm':'wake-up'};
 }
 function goalSettings(bed) {
   const minutes=bed.sleepGoal??480;
@@ -39,25 +40,31 @@ function previewGoal(bed) {
 function captureBedtimes() {
   if(!state.autoBedFrom || !native?.lastScreenOff) return false;
   const now=Date.now(),days=[today(),shift(today(),-1)];
-  const pending=days.filter(d=>d>=state.autoBedFrom && !(d in state.bedLog))
+  // Recheck recent short estimates from the old last-screen-off rule. Leave
+  // manual bedtimes, removals and longer nights alone.
+  const pending=days.filter(d=>d>=state.autoBedFrom && (!(d in state.bedLog) ||
+    (state.bedLog[d]?.estimated && (sleepMinutes(d)??Infinity)<90)))
     .map(day=>({day,cut:bedtimeCutoff(day)})).filter(r=>r.cut && r.cut.at<=now);
   if(!pending.length) return false;
   const attempt=JSON.stringify(pending);
   if(attempt===bedAttempt && now<retryAfter) return false;
   if(bedAccess()!==1) return false;
   bedAttempt=attempt;retryAfter=now+300000;
-  const added=[];
+  const changed=new Map();
   for(const {day,cut} of pending) {
     const at=Number(native.lastScreenOff(cut.at));
-    if(!Number.isFinite(at) || at<cut.at-16*3600000 || at>=cut.at) continue;
+    if(!Number.isFinite(at) || at<cut.at-16*3600000 || at>cut.at-90*60000) continue;
+    changed.set(day,state.bedLog[day]);
     const date=new Date(at);
     state.bedLog[day]={day:ymd(date),minute:date.getHours()*60+date.getMinutes(),at,
       estimated:true,before:cut.minute,source:cut.source};
-    added.push(day);
   }
-  if(!added.length) return false;
+  if(!changed.size) return false;
   if(save()) return true;
-  for(const day of added) delete state.bedLog[day];
+  for(const [day,old] of changed) {
+    if(old) state.bedLog[day]=old;
+    else delete state.bedLog[day];
+  }
   return false;
 }
 let sleepMonday='';
@@ -109,7 +116,7 @@ function bedtimeHistory() {
   const status=monday===current && on && access===1 && !(today() in state.bedLog)?
     !cut?'Waiting for a synced alarm or a wake-up check-in.':
     cut.at>Date.now()?'Will check after the '+clock(cut.minute)+' alarm.':
-    'No screen-off found before '+clock(cut.minute)+'. You can log bedtime manually.':'';
+    'No clear stretch of rest before '+clock(cut.minute)+'. You can log bedtime manually.':'';
   return `<header class="sleepWeek">
     ${ib('sleepWeek','left','Previous sleep week',shift(monday,-7))}
     <b>${range}</b>
@@ -130,11 +137,11 @@ function bedtimeHistory() {
 }
 function bedSettings() {
   const access=bedAccess(),on=!!state.autoBedFrom;
-  show('bedSettings','Automatic bedtime',`<p>When you open Dayglow after your alarm, it saves the last screen-off in the 16 hours before the synced alarm. If there’s no synced alarm, it uses your wake-up check-in.</p>
-    <p>Checking your phone overnight can make bedtime look later. You can edit or remove any estimate. Your sleep time may differ.</p>
+  show('bedSettings','Automatic bedtime',`<p>Dayglow looks for at least 90 minutes of screen-off time in the 16 hours before your synced alarm or wake-up, whichever comes first.</p>
+    <p>Brief phone checks of up to 10 minutes during the night can count as part of the same rest. Your phone can’t tell when you fell asleep. Tap a bedtime in Sleep history to correct it.</p>
     ${access<0?'<p>Automatic estimates need Android 9 or newer. You can log bedtime manually.</p>':
       `<div class="syncBox"><b>Usage access · ${access===1?'Allowed':'Off'}</b>
-      <p>Android grants access to app usage history. Dayglow looks for screen-off events and keeps only the bedtime estimate and its wake-up reference on this phone.</p></div>
+      <p>Android grants access to app usage history. Dayglow checks screen on and off times and keeps only the bedtime estimate and its wake-up reference on this phone.</p></div>
       ${on?'':button('bedEnable',access===1?'Turn on estimates':'Turn on and open Usage access','wide green')}
       ${on||access===1?button('bedAccess',access===1?'Manage Usage access':'Open Usage access','wide soft'):''}
       ${on?button('bedDisable','Turn off estimates','wide link'):''}

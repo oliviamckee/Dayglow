@@ -46,7 +46,7 @@ const {chromium}=require('playwright-core');
     });
     await page.route('**/*',async route=>{
       const filename=new URL(route.request().url()).pathname.slice(1);
-      if(!['index.html','app.js','art.js','themes.js','scenes.webp','city.webp','forest.webp','haven.webp','model.js','home.js','meds.js','bedtime.js','style.css','jakarta.woff2'].includes(filename))
+      if(!['index.html','app.js','reorder.js','art.js','themes.js','scenes.webp','city.webp','forest.webp','haven.webp','model.js','home.js','meds.js','bedtime.js','style.css','jakarta.woff2'].includes(filename))
         return route.abort();
       return route.fulfill({path:path.resolve('build/packed/assets',filename)});
     });
@@ -318,6 +318,20 @@ const {chromium}=require('playwright-core');
     await page.evaluate(()=>alarmDismissed(Date.now()));
     assert.equal(await page.evaluate(()=>screenQueries.at(-1)),+new Date('2026-12-17T08:00:00'));
     assert.equal(await page.evaluate(()=>state.bedLog[today()]),undefined);
+    await page.evaluate(()=>{
+      const day=today();
+      state.wakeLog[day]={minute:480};
+      state.bedLog[day]={day,minute:435,estimated:true};
+      AndroidPlan.lastScreenOff=()=>+new Date('2026-12-16T23:45:00');
+      retryAfter=0;refreshPlan();
+    });
+    assert.equal(await page.evaluate(()=>sleepMinutes(today())),495);
+    await page.evaluate(()=>{
+      const day=today();
+      state.bedLog[day]={day,minute:440};
+      retryAfter=0;refreshPlan();
+    });
+    assert.equal(await page.evaluate(()=>sleepMinutes(today())),40);
     assert.deepEqual(errors,[]);
     console.log('Packaged web assets passed mocked Android bridge checks.');
   } finally {await browser.close()}

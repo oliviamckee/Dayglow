@@ -1,0 +1,54 @@
+const test=require('./preview');
+const assert=require('node:assert/strict');
+test(async page=>{
+  const cdp=await page.context().newCDPSession(page);
+  const grip=k=>page.locator('.grip').nth(k);
+  const touch=(type,point)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:point?[point]:[]});
+  const point=async k=>{
+    const {x,y,width,height}=await grip(k).boundingBox();
+    return {x:x+width/2,y:y+height/2};
+  };
+  const lift=async k=>{
+    await touch('touchStart',await point(k));
+    await page.locator('.lifted').waitFor();
+  };
+  await page.getByText('Morning routine',{exact:true}).click();
+  await page.getByText('Edit routine').click();
+  const original=await page.evaluate(()=>draft.steps);
+  await page.locator('[data-prop=min-0]').fill('7');
+  await page.evaluate(()=>{modal.scrollTop=modal.scrollHeight;document.activeElement.blur()});
+  const destination=await point(2);
+  await lift(0);
+  await touch('touchMove',destination);
+  await page.screenshot({path:'outputs/Drag-step.png'});
+  await touch('touchEnd');
+  assert.deepEqual(await page.evaluate(()=>draft.steps.map(s=>s.sid)),[1,2,0,3].map(k=>original[k].sid));
+  assert.equal(await page.locator('[data-prop=min-2]').inputValue(),'7');
+  assert.equal(await page.locator('.stepOptions').count(),0);
+  assert.equal(await page.evaluate(()=>state.items[1].steps[0].sid),original[0].sid);
+  await page.locator('dialog [type=submit]').click();
+  await page.reload();
+  assert.equal(await page.evaluate(()=>state.items[1].steps[2].sid),original[0].sid);
+  await page.evaluate(()=>openReminder(state.items[3].id+'@'+today()));
+  assert(await page.locator('dialog h2').getByText('Evening routine').isVisible());
+  await page.evaluate(()=>{closeSheet();choreEdit(state.home.chores.find(c=>c.steps.length>2).id);
+    modal.querySelector('.steps').scrollIntoView({block:'center'})});
+  const first=await point(0);
+  const second=await page.locator('[name=task1]').inputValue();
+  await lift(1);
+  await touch('touchMove',first);
+  await touch('touchEnd');
+  assert.equal(await page.locator('[name=task0]').inputValue(),second);
+  await page.evaluate(()=>{
+    cleanDraft.steps.push(...Array.from({length:18},(_,k)=>({name:'Test '+k,min:1})));
+    drawChore();modal.querySelector('.steps').scrollIntoView({block:'start'});
+  });
+  const before=await page.evaluate(()=>modal.scrollTop);
+  await lift(1);
+  await touch('touchMove',{x:first.x,y:790});
+  await page.waitForFunction(top=>modal.scrollTop>top+150,before,{timeout:2000});
+  await touch('touchCancel');
+  assert.equal(await page.locator('.lifted').count(),0);
+  assert.equal(await page.locator('[name=task0]').inputValue(),second);
+  console.log('Touch reordering, save, scroll, cancellation and evening routing passed.');
+});

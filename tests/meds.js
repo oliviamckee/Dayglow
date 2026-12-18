@@ -42,6 +42,8 @@ test(async page=>{
   await field('gap').fill('45');await field('alert').selectOption('off');await save();
   assert.deepEqual((await times())[2],[1035,-1]);
   await page.getByRole('button',{name:/Edit Take my bedtime/}).click();
+  assert(await field('quickLabel').isHidden());
+  assert(await sheet.getByText(/reminder opens the routine/).isVisible());
   await field('alert').selectOption('early');await field('lead').fill('35');await save();
   assert.deepEqual((await times())[5],[1320,35]);
   await click('medNew');await field('name').fill('My custom item');

@@ -1,5 +1,6 @@
 'use strict';
 const shapes = {
+  grip:'M9 5h.1M15 5h.1M9 12h.1M15 12h.1M9 19h.1M15 19h.1',
   drops:'M3 6h3a6 6 0 0 1 6 6M6 12a6 6 0 0 1 12 0ZM7 16l-1 2m6-2v2m5-2 1 2M9 21h.1m5.9 0h.1',
   sparkles:'M10 4q0 9 8 9-8 0-8 9 0-9-8-9 8 0 8-9ZM19 2v6m-3-3h6',
   download:'M12 3v12m-5-5 5 5 5-5M4 15v4q0 2 2 2h12q2 0 2-2v-4',

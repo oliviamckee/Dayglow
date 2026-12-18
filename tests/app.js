@@ -29,7 +29,7 @@ test(async page=>{
   await click('add');await click('newRoutine');await fill('name','Pack up');
   await select('link',await value('state.items.at(-1).id'));await select('relation','before');
   await fill('step-0','Keys');await click('step');await fill('step-1','Shoes');
-  await click('up');await save();
+  await page.locator('.grip').last().click();await click('up');await save();
   assert.equal(await value('state.items.at(-1).minute'),545);
   assert.equal(await value('state.items.at(-1).steps[0].name'),'Shoes');
   await click('times');await name('Leave home');await click('delete');await click('deleteNow');

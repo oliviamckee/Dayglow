@@ -54,7 +54,11 @@ Finish the steps you started to mark **Afternoon routine** done. A shower on its
 
 Use **Routines → Cleaning schedule** to clean early or log a past clean. The next due date follows the day you did it. Manual entries leave timing averages alone. To leave out an unusual time, open the session in History and tap **Exclude**.
 
+To reorder steps in a routine or cleaning checklist, hold and drag the dots beside a step or tap them for arrows. Tap **Save** to keep the new order.
+
 ### Fit reminders and sleep around your schedule
+
+**Optional DBT Diary import on Android** — From DBT Diary 0.7.0 or later, choose Daily care → Get sleep from Dayglow. Check the morning and estimate in Dayglow, then accept or cancel. Each request covers one wake date. Only the duration in minutes is returned after approval. This works with Dayglow 0.12.0 or later and requires a saved bedtime and wake-up in History → Sleep. No standing connection is created.
 
 | Meals and care | Sleep history | Sleep goal |
 |:---|:---|:---|
@@ -62,6 +66,8 @@ Use **Routines → Cleaning schedule** to clean early or log a past clean. The n
 | Link check-ins to a daily time, a routine step or a separate pet feeding time. Choose alerts for each item. | Review estimated sleep from bedtime to wake-up. Tap a night in **History → Sleep** to correct it. | Set a goal to adjust bedtime to a matching morning alarm. Without a match, Dayglow keeps your usual bedtime. |
 
 Meals and care have separate check-ins. Tap **I ate** or use **Mark as eaten** on a standalone meal notification. In **Meds**, use **Log past dose** to add a missed entry or **Care log** to correct it.
+
+A reminder set for the start of a routine opens that routine. To check off a care item directly from its notification, choose **At the scheduled time** or **Earlier** in the care editor.
 
 ## Help improve Dayglow
 
@@ -73,7 +79,7 @@ Have a fix or feature ready? [Read the contribution guide](CONTRIBUTING.md) and 
 
 - Allow notifications for reminders. Android may delay or silence alerts. Use the test notification in the bell menu to check your setup.
 - Wake-up sync reads the next alarm Android exposes. It cannot identify a specific alarm by its label or determine whether you got up. A manual wake-up updates that day only.
-- With Usage access enabled, automatic bedtime logging uses the last screen-off event before the alarm or wake-up check-in. Screen-off is an estimate of bedtime. You can always log times manually.
+- With Usage access enabled, automatic bedtime logging looks for at least 90 minutes of screen-off time before the earlier of the synced alarm and wake-up check-in. Brief phone checks of up to 10 minutes during rest can count as part of the same night. Check or correct estimates in **History → Sleep**.
 - On supported Samsung devices, create a Modes and Routines automation using **Selected alarm dismissed** and the **Dayglow → Alarm dismissed** app action. The optional **Leaving school or work** and **Arrive home** shortcuts support a paired departure and arrival. Samsung handles location triggers. Shortcut availability varies by device.
 
 ## Privacy

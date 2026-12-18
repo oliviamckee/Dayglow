@@ -21,9 +21,36 @@ final class Bedtime {
         } catch (RuntimeException e) { return 0; }
     }
 
-    static long consider(long best, int type, long when, long cutoff) {
-        return type==UsageEvents.Event.SCREEN_NON_INTERACTIVE && when>=cutoff-WINDOW &&
-            when<cutoff && when>best ? when : best;
+    // Keep only the current stretch of inactivity, never the event history.
+    static final class Night {
+        private static final long MINUTE=60000L, MIN_REST=90*MINUTE;
+        private final long cutoff;
+        private long start, off, lastOn, quiet;
+
+        Night(long cutoff) { this.cutoff=cutoff; }
+
+        void event(int type,long when) {
+            if (when<cutoff-WINDOW || when>=cutoff) return;
+            if (type==UsageEvents.Event.SCREEN_INTERACTIVE && off!=0) {
+                quiet+=when-off;
+                lastOn=when;
+                off=0;
+            } else if (type==UsageEvents.Event.SCREEN_NON_INTERACTIVE && off==0) {
+                // Bridge brief phone checks after a stretch of rest. Don't combine
+                // ordinary evening use or a long awake period into a single night.
+                if (quiet<30*MINUTE || when-lastOn>10*MINUTE) {
+                    start=when;
+                    quiet=0;
+                }
+                off=when;
+            }
+        }
+
+        long estimate() {
+            long end=off==0?lastOn:cutoff;
+            long total=quiet+(off==0?0:cutoff-off);
+            return total>=MIN_REST && cutoff-end<=MIN_REST ? start : 0;
+        }
     }
 
     // Never inspect package names. Only the resulting timestamp crosses into the app.
@@ -34,14 +61,14 @@ final class Bedtime {
             UsageStatsManager manager=c.getSystemService(UsageStatsManager.class);
             UsageEvents events=Build.VERSION.SDK_INT>=35
                 ? manager.queryEvents(new UsageEventsQuery.Builder(cutoff-WINDOW,cutoff)
-                    .setEventTypes(UsageEvents.Event.SCREEN_NON_INTERACTIVE).build())
+                    .setEventTypes(UsageEvents.Event.SCREEN_NON_INTERACTIVE,UsageEvents.Event.SCREEN_INTERACTIVE).build())
                 : manager.queryEvents(cutoff-WINDOW,cutoff);
             if (events==null) return 0;
             UsageEvents.Event e=new UsageEvents.Event();
-            long best=0;
+            Night night=new Night(cutoff);
             while (events.getNextEvent(e))
-                best=consider(best,e.getEventType(),e.getTimeStamp(),cutoff);
-            return best;
+                night.event(e.getEventType(),e.getTimeStamp());
+            return night.estimate();
         } catch (RuntimeException e) { return 0; }
     }
 }
