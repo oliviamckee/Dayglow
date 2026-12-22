@@ -33,7 +33,7 @@ try {
   if ($TestClasspath) { $TestClasspath.Value = "$temp\classes;$api" }
   Invoke-BuildTool "$Jdk\bin\jar.exe" @('cf',"$temp\app.jar",'-C',"$temp\classes",'.')
   Invoke-BuildTool "$Jdk\bin\java.exe" @('-cp',"$bt\lib\d8.jar",'com.android.tools.r8.D8','--min-api','26','--lib',$api,'--output',"$temp\dex","$temp\app.jar")
-  Invoke-BuildTool "$Jdk\bin\jar.exe" @('uf',"$temp\base.apk",'-C',"$temp\dex",'classes.dex')
+  Invoke-BuildTool "$Jdk\bin\jar.exe" @('uf',"$temp\base.apk",'-C',"$temp\dex",'classes.dex','LICENSE','NOTICE')
   Invoke-BuildTool "$bt\zipalign.exe" @('-f','4',"$temp\base.apk","$temp\aligned.apk")
   Invoke-BuildTool "$Jdk\bin\java.exe" @('-jar',"$bt\lib\apksigner.jar",'sign','--ks',$key,'--ks-pass',"file:$passFile",'--out',$out,"$temp\aligned.apk")
   Invoke-BuildTool "$Jdk\bin\java.exe" @('-jar',"$bt\lib\apksigner.jar",'verify','--verbose',$out)

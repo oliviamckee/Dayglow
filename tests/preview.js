@@ -7,7 +7,8 @@ const embed=(name,mime)=>'data:'+mime+';base64,'+fs.readFileSync(path.join(root,
 const css=read('style.css').replace('jakarta.woff2',embed('jakarta.woff2','font/woff2')).replace(/\w+\.webp/g,name=>embed(name,'image/webp'));
 const html=read('index.html').replace('<link rel="stylesheet" href="style.css">',()=>'<style>'+css+'</style>').replace(/<script src="([^"]+)"><\/script>/g,(_,file)=>'<script>'+read(file)+'</script>');
 fs.mkdirSync('outputs',{recursive:true});
-fs.writeFileSync('outputs/Dayglow.html',html);
+const notices=fs.readFileSync('NOTICE','utf8')+'\n'+fs.readFileSync('LICENSE','utf8')+'\n'+read('FONT-LICENSE.txt');
+fs.writeFileSync('outputs/Dayglow.html',html+'\n<!--\n'+notices.replaceAll('--','- -')+'\n-->\n');
 fs.copyFileSync(path.join(root,'FONT-LICENSE.txt'),'outputs/FONT-LICENSE.txt');
 const url=pathToFileURL(path.resolve('outputs/Dayglow.html')).href;
 async function browserTest(task) {

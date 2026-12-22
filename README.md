@@ -2,7 +2,7 @@
 
 A quiet routine planner for Android that works offline. Build a day around when you actually wake up, check off tasks without watching a countdown, and let future estimates improve with use.
 
-**[Download the Android APK](https://github.com/oliviamckee/Dayglow/releases/latest)** · [See how it works](#what-you-can-do) · [Suggest an improvement](https://github.com/oliviamckee/Dayglow/issues/new?template=idea.yml) · [Contribute](#help-improve-dayglow) · [MIT license](LICENSE)
+**[Download the Android APK](https://github.com/oliviamckee/Dayglow/releases/latest)** · [See how it works](#what-you-can-do) · [Suggest an improvement](https://github.com/oliviamckee/Dayglow/issues/new?template=idea.yml) · [Contribute](#help-improve-dayglow) · [Apache 2.0 + Commons Clause](LICENSE)
 
 | Neon Cats | Neon City | Forest Friends | Little Haven |
 |:---:|:---:|:---:|:---:|
@@ -114,4 +114,12 @@ Created and directed by [@oliviamckee](https://github.com/oliviamckee). Built wi
 
 Special thanks from @oliviamckee to **Astra 6.3** for helping bring Dayglow to life.
 
-Dayglow is released under the [MIT License](LICENSE). Plus Jakarta Sans is distributed under its own [SIL Open Font License](app/src/main/assets/FONT-LICENSE.txt).
+### Using and sharing Dayglow
+
+You can recommend Dayglow to friends or colleagues, use it at work and share the [free download link](https://github.com/oliviamckee/Dayglow/releases/latest).
+
+Starting with **v0.12.2**, Dayglow is source available under the [Apache License 2.0 with the Commons Clause v1.0](LICENSE). You can use, fork, modify and share it. If you distribute the app or a fork, include the full license and keep the attribution to **Olivia McKee ([@oliviamckee](https://github.com/oliviamckee))** from [NOTICE](NOTICE). Mark the files you changed and retain applicable notices.
+
+The Commons Clause prohibits selling the app itself or charging for a product or service whose value comes entirely or substantially from the app’s functionality. See the [full terms](LICENSE) for the definition of selling.
+
+Copies previously released under MIT, including [v0.12.1](https://github.com/oliviamckee/Dayglow/blob/v0.12.1/LICENSE), retain their original terms. Plus Jakarta Sans remains under its own [SIL Open Font License](app/src/main/assets/FONT-LICENSE.txt).
