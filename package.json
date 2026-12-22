@@ -1,8 +1,8 @@
 {
   "name": "dayglow",
-  "version": "0.12.2",
+  "version": "0.12.1",
   "description": "Dayglow offline routine planner",
-  "license": "SEE LICENSE IN LICENSE",
+  "license": "MIT",
   "scripts": {
     "test": "node tests/app.js",
     "preview": "node tests/preview.js"

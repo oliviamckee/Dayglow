@@ -19,4 +19,4 @@ Fixes, documentation edits and new features are welcome. For a large change, con
 
 The maintainer reviews proposed changes and decides what to merge. Merging a pull request does not publish a phone update. Updates come from signed releases.
 
-By submitting a contribution, you agree to license it under the [Apache License 2.0 with the Commons Clause v1.0](LICENSE). Retain the credit in [NOTICE](NOTICE) and identify any third-party material and its license.
+Code contributions are shared under Dayglow's [MIT license](LICENSE). Include the source and license of any third-party assets you add.
