@@ -17,7 +17,6 @@ public final class CareActions extends BroadcastReceiver {
     static final String ACTIVE = "careNotifications";
     private static final String CHECK = "app.daytrail.planner.CHECK";
     private static final String DISMISS = "app.daytrail.planner.DISMISS";
-    private static final long HOUR = 3600000L;
 
     static JSONObject checks(SharedPreferences store) throws JSONException {
         JSONObject meds = new JSONObject(store.getString("data","{}")).optJSONObject("meds");
@@ -105,7 +104,7 @@ public final class CareActions extends BroadcastReceiver {
                     String key=it.next();
                     JSONObject m=current(items,key);
                     JSONObject entry=group.getJSONObject(key);
-                    if (reset || now<alarm || now-alarm>=HOUR || m==null || !m.optString("wind").isEmpty() || (checks!=null && checks.has(key))
+                    if (reset || !Schedule.live(alarm,now,zone) || m==null || !m.optString("wind").isEmpty() || (checks!=null && checks.has(key))
                         || !entry.getString("snapshot").equals(snapshot(m))
                         || goalMoved(m,entry,key,alarm,zone)) {
                         it.remove();
@@ -140,12 +139,13 @@ public final class CareActions extends BroadcastReceiver {
             if (!changed.isEmpty()) editor.putString(ACTIVE,groups.toString());
         }
 
-        void publish(Context c) {
+        void publish(Context c, boolean restore) {
+            if (restore) for (Iterator<String> tags=groups.keys();tags.hasNext();) changed.add(tags.next());
             for (String tag:changed) {
                 JSONObject group=groups.optJSONObject(tag);
                 if (group==null) ReminderReceiver.manager(c).cancel("care-"+tag,1);
                 else if (ReminderReceiver.enabled(c)) {
-                    try { post(c,tag,group,Long.parseLong(tag)+HOUR-now); }
+                    try { post(c,tag,group,Schedule.expires(Long.parseLong(tag),ZoneId.systemDefault())-now); }
                     catch (SecurityException | JSONException e) { Log.w("Dayglow","Care notification unavailable",e); }
                 }
             }
@@ -182,7 +182,7 @@ public final class CareActions extends BroadcastReceiver {
     static boolean record(JSONObject meds, JSONObject group, String key, long alarm, long now, ZoneId zone) throws JSONException {
         JSONObject log=meds.getJSONObject("checks");
         JSONObject m=current(meds.getJSONArray("items"),key);
-        if (!group.has(key) || m==null || !m.optString("wind").isEmpty() || log.has(key) || now<alarm || now-alarm>=HOUR ||
+        if (!group.has(key) || m==null || !m.optString("wind").isEmpty() || log.has(key) || !Schedule.live(alarm,now,zone) ||
             !group.getJSONObject(key).getString("snapshot").equals(snapshot(m))) return false;
         LocalTime time=Instant.ofEpochMilli(now).atZone(zone).toLocalTime();
         log.put(key,new JSONObject().put("name",m.getString("name")).put("at",now).put("source","notification")

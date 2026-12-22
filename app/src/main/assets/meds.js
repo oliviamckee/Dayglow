@@ -179,7 +179,7 @@ function medView() {
 function medSettings() {
   const {feed,items}=state.meds;
   const list=medSchedule(today());
-  show('medSettings','Meds & care alerts',`<p>Items with the same alert time share one notification. Tap an item to change its time or turn its alert off.</p>
+  show('medSettings','Meds & care alerts',`<p>Care items at the same time share a notification. Meal reminders stay separate. Tap an item to change its alert.</p>
     ${medStatus()}
     ${button('medFeed',icon('meal',19)+`<span class="grow">${esc(feed.name)}<small>${feed.link?'Same as '+esc(get(feed.link)?.name):'Separate time'} · ${clock(feed.time)}</small></span>`+icon('right',17),'homeBanner')}
     ${items.map(m=>list.find(i=>i.id===m.id)||m).map(m=>button('medEdit',

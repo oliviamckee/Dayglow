@@ -32,7 +32,11 @@ class CareActionsTest {
         mixed.add(new Schedule.Event(at,0,me),routine,"6:00 PM");
         check(!mixed.groups.getJSONObject(tag).has(me) && mixed.groups.getJSONObject(tag).has(pet));
         check(!CareActions.record(new JSONObject().put("items",linked).put("checks",checks),group,me,alarm,now,zone));
-        check(!CareActions.record(meds,group,me,alarm,alarm+3600000,zone));
+        long reset=Schedule.expires(alarm,zone);
+        check(!CareActions.record(meds,group,me,alarm,reset,zone));
+        check(CareActions.record(new JSONObject(stale.toString()),group,me,alarm,reset-1,zone));
+        check(new CareActions.Batch(saved,items,checks,alarm+7200000,false,null,zone).groups.has(tag));
+        check(!new CareActions.Batch(saved,items,checks,reset,false,null,zone).groups.has(tag));
         check(!CareActions.record(meds,group,"me@2026-12-16",alarm,now,zone));
         check(CareActions.record(meds,group,me,alarm,now,zone));
         check(!CareActions.record(meds,group,me,alarm,now+1,zone));
@@ -146,7 +150,9 @@ class CareActionsTest {
             .put("icon","meal").put("minute",1080).put("lead",0).put("days","0123456");
         String mealKey="d@2026-12-15";
         check(MealActions.canRecord(dinner,"Dinner",mealKey,alarm,now,zone));
-        check(!MealActions.canRecord(dinner,"Dinner",mealKey,alarm,alarm+3600000,zone));
+        check(MealActions.canRecord(dinner,"Dinner",mealKey,alarm,alarm+7200000,zone));
+        check(MealActions.canRecord(dinner,"Dinner",mealKey,alarm,reset-1,zone));
+        check(!MealActions.canRecord(dinner,"Dinner",mealKey,alarm,reset,zone));
         check(!MealActions.canRecord(dinner,"Dinner","d@2026-12-14",alarm,now,zone));
         check(!MealActions.canRecord(dinner,"Lunch",mealKey,alarm,now,zone));
         check(!MealActions.canRecord(dinner.put("minute",1090),"Dinner",mealKey,alarm,now,zone));

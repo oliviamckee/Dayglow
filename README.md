@@ -77,7 +77,7 @@ Have a fix or feature ready? [Read the contribution guide](CONTRIBUTING.md) and 
 
 ## Optional Android features
 
-- Allow notifications for reminders. Android may delay or silence alerts. Use the test notification in the bell menu to check your setup.
+- Allow notifications for reminders. Meal and care alerts stay separate even at the same time. Scheduled reminders remain until you check them off, swipe them away or reach 4 AM local time. Dayglow catches up on late alerts within that window and restores outstanding reminders after a restart. Android may delay or silence alerts. Use the test notification in the bell menu to check your setup.
 - Wake-up sync reads the next alarm Android exposes. It cannot identify a specific alarm by its label or determine whether you got up. A manual wake-up updates that day only.
 - With Usage access enabled, automatic bedtime logging looks for at least 90 minutes of screen-off time before the earlier of the synced alarm and wake-up check-in. Brief phone checks of up to 10 minutes during rest can count as part of the same night. Check or correct estimates in **History → Sleep**.
 - On supported Samsung devices, create a Modes and Routines automation using **Selected alarm dismissed** and the **Dayglow → Alarm dismissed** app action. The optional **Leaving school or work** and **Arrive home** shortcuts support a paired departure and arrival. Samsung handles location triggers. Shortcut availability varies by device.

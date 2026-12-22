@@ -49,6 +49,13 @@ class ScheduleTest {
         check(!alerts.care(dinner-3600000,"dinner",""));
         check(alerts.care(dinner,"dinner",""));
         check(!alerts.plan(dinner,"dinner"));
+        check(alerts.plan(dinner,"dinner",true));
+        check(Schedule.live(dinner,ms("2026-12-16T03:59"),zone));
+        check(!Schedule.live(dinner,ms("2026-12-16T04:00"),zone));
+        check(Schedule.expires(dinner,zone)==ms("2026-12-16T04:00"));
+        check(Schedule.expires(ms("2026-12-16T00:10"),zone)==ms("2026-12-16T04:00"));
+        check(Schedule.expires(ms("2026-03-07T19:00"),zone)==ms("2026-03-08T04:00"));
+        check(Schedule.expires(ms("2026-11-01T01:30"),zone)==ms("2026-11-01T04:00"));
         check(alerts.plan(dinner,"other"));
         check(alerts.care(dinner+3600000,"feeding",""));
         Schedule.Event bedtime=Schedule.next("med-bed",1350,"0123456","",20,now,zone,Set.of());

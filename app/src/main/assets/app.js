@@ -394,7 +394,8 @@ function alerts() {
    ${button('selectAlert',icon('plus',17)+'Choose an item','wide green')}
    ${button('medTab',icon('meds',17)+'Meds & care alerts'+icon('right',16),'wide soft')}
    <h3>Phone notifications</h3>${status}
-   <p>Tap a reminder to open your plan. To open Dayglow when you dismiss your alarm, use Samsung Modes and Routines.</p>`);
+   <p>Reminders stay until you check them off, swipe them away or reach 4 AM. Opening a reminder keeps it visible.</p>
+   <p>To open Dayglow when you dismiss your alarm, use Samsung Modes and Routines.</p>`);
 }
 
 function notificationEdit(id) {

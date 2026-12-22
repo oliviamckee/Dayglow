@@ -4,6 +4,20 @@ import java.time.*;
 import java.util.Set;
 
 public final class Schedule {
+    // Match the overnight care view. Use local calendar boundaries across DST.
+    static long dayStart(long now, ZoneId zone) {
+        ZonedDateTime date=Instant.ofEpochMilli(now).atZone(zone);
+        LocalDate day=date.toLocalDate();
+        if (date.getHour()<4) day=day.minusDays(1);
+        return day.atTime(4,0).atZone(zone).toInstant().toEpochMilli();
+    }
+    static long expires(long alarm, ZoneId zone) {
+        return Instant.ofEpochMilli(dayStart(alarm,zone)).atZone(zone).toLocalDate()
+            .plusDays(1).atTime(4,0).atZone(zone).toInstant().toEpochMilli();
+    }
+    static boolean live(long alarm,long now,ZoneId zone) {
+        return alarm<=now && alarm>=dayStart(now,zone);
+    }
     // The date of a goal-based evening stays fixed even when the alarm
     // shifts bedtime to the early hours of the next calendar day.
     static final class SleepGoal {
@@ -26,8 +40,7 @@ public final class Schedule {
                 .minusMinutes(minutes).plusMinutes(minute-usual);
         }
     }
-    // Resolve care alerts before plan alerts. Only suppress the linked plan
-    // reminder at the same instant, leaving unrelated appointments alone.
+    // A meal and a care check are different actions even when they coincide.
     static final class Alerts {
         private final Set<Long> careTimes = new java.util.HashSet<>();
         private final Set<String> covered = new java.util.HashSet<>();
@@ -37,6 +50,7 @@ public final class Schedule {
             return careTimes.add(time);
         }
         boolean plan(long time, String id) { return !covered.contains(id + "@" + time); }
+        boolean plan(long time,String id,boolean meal) { return meal || plan(time,id); }
     }
     public static class Event {
         public final long alarm;

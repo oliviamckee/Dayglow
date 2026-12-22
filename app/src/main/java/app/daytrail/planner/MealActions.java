@@ -25,19 +25,18 @@ public final class MealActions extends BroadcastReceiver {
         PendingIntent tap=PendingIntent.getBroadcast(c,0,intent,PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);
         Notification.Action.Builder action=new Notification.Action.Builder(Icon.createWithResource(c,R.drawable.notice),"Mark as eaten",tap);
         if(Build.VERSION.SDK_INT>=31) action.setAuthenticationRequired(true);
-        Notification.Builder b=ReminderReceiver.builder(c,key,name,"Scheduled for "+time+" · Log your meal")
-            .setTimeoutAfter(Math.max(1,event.alarm+3600000L-now));
-        if(event.start.toLocalDate().equals(Instant.ofEpochMilli(now).atZone(event.start.getZone()).toLocalDate()))
+        Notification.Builder b=ReminderReceiver.planBuilder(c,key,name,"Scheduled for "+time+" · Log your meal",event.alarm,now);
+        if(!event.start.toLocalDate().isAfter(Instant.ofEpochMilli(now).atZone(event.start.getZone()).toLocalDate()))
             b.addAction(action.build());
         try { ReminderReceiver.manager(c).notify(key,1,b.build()); }
         catch (SecurityException ignored) { }
     }
     static boolean canRecord(JSONObject item, String name, String key, long alarm, long now, ZoneId zone) throws JSONException {
-        if(!meal(item) || !item.getString("name").equals(name) || now<alarm || now-alarm>=3600000L) return false;
+        if(!meal(item) || !item.getString("name").equals(name) || !Schedule.live(alarm,now,zone)) return false;
         Schedule.Event next=Schedule.next(item.getString("id"),item.getInt("minute"),item.getString("days"),
             item.optString("once"),item.getInt("lead"),alarm-1,zone,Collections.emptySet());
         return next!=null && next.alarm==alarm && next.key.equals(key) &&
-            next.start.toLocalDate().equals(Instant.ofEpochMilli(now).atZone(zone).toLocalDate());
+            !next.start.toLocalDate().isAfter(Instant.ofEpochMilli(now).atZone(zone).toLocalDate());
     }
     static boolean write(Context c,String key,int minute,int expected) {
         synchronized(ReminderReceiver.class) {

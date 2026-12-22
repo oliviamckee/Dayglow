@@ -338,7 +338,7 @@ public class MainActivity extends Activity {
             });
         }
         @JavascriptInterface public void test() {
-            ReminderReceiver.notifyUser(MainActivity.this, "test", "Dayglow", "Your reminders are ready.");
+            ReminderReceiver.test(MainActivity.this);
         }
     }
 }
