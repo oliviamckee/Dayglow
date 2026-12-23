@@ -56,6 +56,10 @@ Use **Routines → Cleaning schedule** to clean early or log a past clean. The n
 
 To reorder steps in a routine or cleaning checklist, hold and drag the dots beside a step or tap them for arrows. Tap **Save** to keep the new order.
 
+After midnight, Dayglow keeps the previous evening open until you tap **I’m up** or log a wake-up time. Dismissing an alarm alone leaves it open. If you missed your wake-up check-in, tap the evening routine’s title to start for tonight instead.
+
+To correct a routine’s date, open **History → Sessions**, tap the entry and choose **Change date**. Tap **Yesterday** or pick a date, then tap **Save date**. The step times and averages stay the same. Medication, sleep and chore records are separate.
+
 ### Fit reminders and sleep around your schedule
 
 **Optional DBT Diary import on Android** — From DBT Diary 0.7.0 or later, choose Daily care → Get sleep from Dayglow. Check the morning and estimate in Dayglow, then accept or cancel. Each request covers one wake date. Only the duration in minutes is returned after approval. This works with Dayglow 0.12.0 or later and requires a saved bedtime and wake-up in History → Sleep. No standing connection is created.

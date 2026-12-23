@@ -22,7 +22,7 @@ public class ReleaseTest {
         if(args.length>0 && "--live".equals(args[0])) {
             DayglowRelease live=DayglowRelease.parse(DayglowRelease.fetch());
             System.out.println(live.version+" "+live.download+" newer than 0.11.1="+live.newerThan("0.11.1")+
-                " newer than 0.12.1="+live.newerThan("0.12.1")+" newer than 0.12.3="+live.newerThan("0.12.3"));
+                " newer than 0.12.3="+live.newerThan("0.12.3")+" newer than 0.12.4="+live.newerThan("0.12.4"));
             expect(live.installable());
             File output=File.createTempFile("tested-release-",".apk",new File("build"));
             try {

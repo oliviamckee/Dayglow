@@ -44,6 +44,8 @@ try {
   if ($LASTEXITCODE) {throw 'Personal care checks failed'}
   node tests\learning.js
   if ($LASTEXITCODE) {throw 'Step timing or projection checks failed'}
+  node tests\evening.js
+  if ($LASTEXITCODE) {throw 'Evening date checks failed'}
   node tests\demand.js
   if ($LASTEXITCODE) {throw 'On-demand checks failed'}
   node tests\library.js

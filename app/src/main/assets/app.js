@@ -174,12 +174,14 @@ function timeCard(i) {
     ${button(canLog?'wakeLog':meal?'meal':'edit',`${chip(i)}<span class="grow"><b>${esc(i.name)}</b>${subtitle}</span>${bell}${icon('right',16)}`,'timeRow','',canLog?date:meal?key:i.id)}${meal?mealButton(i,date):badge}</div></div>`;
   }
   const art=routineArt(i);
-  const action=live?'runner':canStart(i)&&!log?'start':'details';
-  const label=live?'Resume':log?(log.done?'Done':'Review'):date===today()?'Start':'View';
+  const night=routineDay(i,date),prior=night!==date;
+  const running=live || state.run?.key===itemKey(i,night);
+  const action=running?'runner':log?'summary':canStart(i)?'start':'details';
+  const label=running?'Resume':log?(log.done?'Done':'Review'):action==='start'?'Start':'View';
   return `<div class="slot task">${time}${dot}
     <article class="card art-${art}">${scene(art)}
-    ${button('details',`<b>${esc(i.name)}</b><small>${nextDayLabel(i)}${detail(i)} ${bell}</small>`,'cardTitle','Open '+i.name,i.id)}
-    ${button(action,icon(log?'check':action==='details'?'list':'play',14)+label,'pill','',i.id)}</article></div>`;
+    ${button('details',`<b>${esc(i.name)}</b><small>${prior?'Last night · '+shortDate(night):nextDayLabel(i)+detail(i)} ${bell}</small>`,'cardTitle','Open '+i.name,i.id)}
+    ${button(action,icon(log?'check':action==='details'?'list':'play',14)+label,'pill','',log?key:i.id)}</article></div>`;
 }
 function planView() {
   const entries=plan(state,date);
@@ -411,21 +413,44 @@ function describe(i) {
   const anchor=name==='Wake up'?'wake-up':/^(Lunch|Dinner|Bedtime)$/.test(name)?name.toLowerCase():name;
   return when+anchor+' · '+recurrence(i);
 }
-function canStart(i) {
-  return date===today() || (i.goalNight && date===shift(today(),-1) && lateNight());
+function isEveningRoutine(i) {
+  return i?.kind==='routine' && !i.onDemand &&
+    (get(i.link)?.bedtime || /^(evening routine|wind down)$/i.test(i.name.trim()));
+}
+// A phone-alarm dismissal is provisional until the user confirms waking up.
+// This boundary is independent of the notification and care-list reset.
+function lastNightOpen(i) {
+  const wake=state.wakeLog[today()];
+  return (!wake || wake.alarm) && isEveningRoutine(i);
+}
+function routineDay(i,selected) {
+  if(selected!==today() || !lastNightOpen(i) || state.log[itemKey(i,selected)] ||
+      state.run?.key===itemKey(i,selected)) return selected;
+  const prior=shift(selected,-1);
+  if(state.log[itemKey(i,prior)] || !plan(state,prior).some(r=>r.id===i.id)) return selected;
+  return prior;
+}
+function canStart(i,day=date) {
+  return day===today() || (lastNightOpen(i) && day===shift(today(),-1));
 }
 function details(id) {
-  const day=tab==='Routines'?today():date;
+  const selected=tab==='Routines'?today():date;
+  const day=routineDay(get(id),selected);
   const i=plan(state,day).find(entry=>entry.id===id)||get(id),key=itemKey(i,day);
+  const lastNight=day===shift(today(),-1) && lastNightOpen(i);
+  const tonight=selected===today() && lastNightOpen(i) && !state.log[itemKey(i,today())] &&
+    plan(state,today()).some(r=>r.id===id);
   const live=i.onDemand?state.run?.key.startsWith(id+'@'):state.run?.key===key;
   const info=i.onDemand?'On demand · '+detail(i):
     `${clock(i.minute)} – ${clock(i.minute+duration(i))} · ${duration(i)} min<br>${esc(describe(i))}`;
-  show('details',i.name,`<p>${info}</p>
+  show('details',i.name,`${lastNight?`<div class="sub">${icon('moon',17)}Last night · ${shortDate(day)}</div>`:''}<p>${info}</p>
     ${i.lead>=0?'<div class="sub">'+icon('bell',16)+' Notification · '+leadText(i.lead)+'</div>':''}
     ${i.steps.map((s,k)=>`<div class="line"><small>${k+1}</small><b class="grow">${esc(s.name)}</b><small>${minutesFor([s])} min</small></div>`).join('')}
     ${button('edit',icon('edit',17)+'Edit routine','wide soft','',id)}
     ${live?button('runner','Continue','wide green'):!i.onDemand&&state.log[key]?button('summary','View result','wide green','',key):
-      i.onDemand||((tab==='Routines'||canStart(i))&&plan(state,day).some(entry=>entry.id===id))?button('start',icon('play',16)+'Start routine','wide green','',id):''}`);
+      i.onDemand||(canStart(i,day)&&plan(state,day).some(entry=>entry.id===id))?
+        button(tonight&&!lastNight?'startTonight':'start',icon('play',16)+(lastNight?'Start for last night':tonight?'Start for tonight':'Start routine'),'wide green','',id):''}
+    ${tonight && lastNight && !live?button('startTonight','Start for tonight instead','wide link','',id):''}`);
 }
 function edit(i) {
   previousPanel=panel;
@@ -627,6 +652,7 @@ function redrawEditor(focus) {
 
 modal.addEventListener('input',e=>{
   const input=e.target,prop=input.dataset.prop,v=input.value;
+  if(panel==='sessionDate') return sessionDateFields();
   if(panel==='personalCare') return updatePersonalCare();
   if(input.id==='autoUpdates') return native.setAutoUpdates(input.checked);
   if(panel==='wakeLog') return wakeFields(input.name==='wakeDay');
@@ -666,6 +692,7 @@ function feedback(msg) {
 }
 modal.addEventListener('submit',e=>{
   e.preventDefault();
+  if(panel==='sessionDate') return moveSession();
   if(panel==='personalCare') return addPersonalCare(e.target);
   if(panel==='meal') {
     const f=e.target;
@@ -754,6 +781,7 @@ const elapsed=l=>timeText(l.results.reduce((t,s)=>t+s.elapsed,0));
 
 function drawChecklist() {
   const r=state.run;
+  const [routineId,day]=r.key.split('@');
   const done=r.results.filter(s=>!s.skip).length;
   let previous='';
   const rows=r.steps.map((s,i)=>{
@@ -775,6 +803,8 @@ function drawChecklist() {
   main.innerHTML=`<section class="checklist">
     <header>${ib('home','down','Return to plan')}<b>${done} of ${r.steps.length} done</b>${button('stop','End','link')}</header>
     <h1>${esc(r.name)}</h1>
+    ${day===shift(today(),-1) && isEveningRoutine(get(routineId))?
+      `<div class="sub">${icon('moon',17)}Last night · ${shortDate(day)}</div>`:''}
     <p>${r.paused?'Tracking paused. Resume when you’re ready.':'Check off the highlighted step when you finish. Dayglow keeps time quietly.'}</p>
     ${extraCleans(r).length?button('chooseClean',icon('plus',16)+'Add a clean','link addClean'):''}
     ${rows}
@@ -801,6 +831,54 @@ function averagesPanel() {
       ${i.steps.map(s=>`<div class="line"><span class="grow">${esc(s.name)}${averageLine(s)}</span></div>`).join('')}</details>`).join('')}
     <p class="sleepNote">Each recording counts equally. Pauses, skipped steps and excluded times don’t count. Untimed steps use your starting estimate.</p>`;
 }
+function editableSession(key) {
+  const log=state.log[key];
+  return log && !log.manual && !key.startsWith('home-') && !key.startsWith('clean-') &&
+    !log.results.some(s=>s.chore || s.nextDue);
+}
+function editSessionDate(key) {
+  if(!editableSession(key)) return;
+  const log=state.log[key],day=key.split('@')[1],now=today();
+  show('sessionDate','Change date',`<form data-key="${esc(key)}">
+    <h3>${esc(log.name)}</h3>
+    <p>Currently on ${historyDate(day)}. Choose the day this routine belongs to.</p>
+    <label>Routine date<input name="sessionDay" type="date" min="1900-01-01" max="${now}" value="${day}" required></label>
+    ${day===now?button('sessionYesterday',icon('moon',17)+'Yesterday · '+shortDate(shift(now,-1)),'wide soft'):''}
+    <p id="sessionNote" aria-live="polite"></p>
+    <small>Step times and averages stay the same. Medication and sleep logs are separate.</small>
+    <button class="green wide" type="submit">Save date</button>
+    ${button('summary','Cancel','wide link','',key)}
+  </form>`);
+  sessionDateFields();
+}
+function sessionDateFields() {
+  const form=modal.querySelector('form'),field=form.elements.sessionDay;
+  const from=form.dataset.key,parts=from.split('@'),day=field.value;
+  parts[1]=day;
+  const to=parts.join('@');
+  const error=!editableSession(from)?'This session is no longer available.':
+    !field.validity.valid || !day || day>today()?'Choose today or an earlier date.':
+    from===to?'':state.log[to]?'This routine is already logged for that day. Choose another date.':
+    state.run?.key===to?'A session is in progress for that day. Choose another date.':'';
+  const note=$('#sessionNote'),submit=form.querySelector('[type=submit]');
+  note.classList.toggle('error',!!error);
+  note.textContent=error || (from===to?'':'Move this session to '+historyDate(day)+'?');
+  submit.disabled=!!error || from===to;
+  if(!submit.disabled) return {from,to,day};
+}
+function moveSession() {
+  const move=sessionDateFields();
+  if(!move) return;
+  const {from,to,day}=move,log=state.log[from];
+  delete state.log[from];
+  state.log[to]={...log,key:to};
+  if(!save()) {
+    delete state.log[to];state.log[from]=log;
+    $('#sessionNote').textContent='Couldn’t save the new date. Your original session is unchanged.';
+    return;
+  }
+  closeSheet();render();toast('Routine moved to '+historyDate(day));
+}
 function summary(key) {
   const l=state.log[key];
   if(l.manual) {
@@ -819,6 +897,7 @@ function summary(key) {
   const canRestart=key.startsWith('home-') && key.endsWith('@'+today()) && !state.run;
   const title=onlyShower?(l.done?'Shower logged':'Shower skipped'):l.done?'Routine complete':'Routine review';
   show('summary',title,`<h3>${esc(homeResultName(l))} · ${elapsed(l)}</h3>
+    ${editableSession(key)?button('sessionDate',icon('calendar',17)+'<span class="grow">'+historyDate(key.split('@')[1])+'</span><b>Change date</b>','line sessionDate','',key):''}
     ${noChores && l.done?'<p>Afternoon routine complete. No chores selected.</p>':''}
     ${dates}${steps}
     ${l.results.some(s=>s.sid&&!s.skip&&s.elapsed>0)?'<p class="sleepNote">Exclude an unusual time to keep it out of future estimates. It stays in your history.</p>':''}
@@ -986,9 +1065,19 @@ function dispatch(action,id) {
     case 'settings':case 'enable':native.permission(action==='settings');break;
     case 'precise':native.timing();break;
     case 'test':native.test();break;
-    case 'start':
+    case 'startTonight':case 'start': {
       if (r) { show('active','Routine in progress',`<p>Finish or end ${esc(r.name)} before starting another routine.</p>`+button('runner','Continue','wide green'));break; }
-      state.run=begin(get(id),get(id).onDemand||tab==='Routines'?today():date);save();go('Timer');break;
+      const item=get(id),selected=item.onDemand||tab==='Routines'?today():date;
+      const day=action==='startTonight'?today():routineDay(item,selected);
+      if(!item.onDemand) {
+        const key=itemKey(item,day);
+        if(state.log[key]) return summary(key);
+        if(!canStart(item,day)||!plan(state,day).some(i=>i.id===id)) return details(id);
+        if(action==='start' && day===today() && lastNightOpen(item) && state.log[itemKey(item,shift(day,-1))])
+          return details(id);
+      }
+      state.run=begin(item,day);save();go('Timer');break;
+    }
     case 'runner': go('Timer');break;
     case 'pause':togglePause(r);save();render();break;
     case 'activate':activateStep(r,k);save();render();break;
@@ -1005,6 +1094,10 @@ function dispatch(action,id) {
     case 'stop':show('stop','End this routine?', '<p>This attempt won’t be saved to history.'+(r.steps.some(s=>s.chore)?' Completed chores will still count.':'')+'</p>'+button('end','End routine','wide danger')+button('close','Keep going','wide soft'));break;
     case 'end':state.run=null;save();go('Plan');break;
     case 'summary':summary(id);break;
+    case 'sessionDate':editSessionDate(id);break;
+    case 'sessionYesterday':
+      modal.querySelector('[name=sessionDay]').value=shift(today(),-1);
+      sessionDateFields();break;
     default:homeAction(action,id);
   }
 }

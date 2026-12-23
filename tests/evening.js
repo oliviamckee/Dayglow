@@ -1,0 +1,71 @@
+const test=require('./preview');
+const assert=require('node:assert/strict');
+test(async page=>{
+  const clock=time=>page.clock.setFixedTime(new Date('2026-12-16T'+time+':00'));
+  const read=s=>page.evaluate(expression=>eval(expression),s);
+  const card=page.locator('article').filter({hasText:'Evening routine'});
+  const act=name=>page.locator('[data-act="'+name+'"]:visible').first().click();
+  const sheet=page.locator('dialog');
+  const saveDate=sheet.getByRole('button',{name:'Save date'});
+  const input=sheet.locator('[name=sessionDay]');
+  const current='itemKey(state.items[3],today())';
+  const prior='itemKey(state.items[3],shift(today(),-1))';
+  await clock('01:45');await page.reload();
+  assert.match(await card.innerText(),/Last night/);
+  await card.locator('[data-act=start]').click();
+  assert.equal(await read('state.run.key'),await read(prior));
+  for(const time of ['01:50','01:53','02:05']) {await clock(time);await act('done')}
+  assert.match(await sheet.innerText(),/Yesterday/);
+  await act('close');
+  await card.locator('[data-act=start]').click();
+  assert(await sheet.locator('[data-act=startTonight]').isVisible());
+  assert.equal(await read('state.run'),null);
+  await act('close');
+
+  // Reproduce an old entry saved on the calendar date of the late finish.
+  await clock('11:00');
+  await read(`const l=state.log[${prior}];delete state.log[l.key];l.key=${current};
+    state.log[l.key]=l;state.meds.checks['night@2026-12-15']={minute:110};
+    storeWake(today(),{minute:550});render()`);
+  const original=await read('state.log['+current+']');
+  const checks=await read('state.meds.checks');
+  await card.getByText('Done',{exact:true}).click();
+  await act('sessionDate');
+  assert(await saveDate.isDisabled());
+  await input.fill('2026-12-17');assert(await saveDate.isDisabled());
+  await read('state.log['+prior+']={done:true}');
+  await act('sessionYesterday');assert(await saveDate.isDisabled());
+  assert.match(await sheet.innerText(),/already logged/);
+  await read(`delete state.log[${prior}];state.run=begin(state.items[3],'2026-12-15');sessionDateFields()`);
+  assert(await saveDate.isDisabled());
+  await read('state.run=null;sessionDateFields()');
+  await page.screenshot({path:'outputs/Move-session.png'});
+  await read('const old=save;try {save=()=>false;moveSession()} finally {save=old}');
+  assert.deepEqual(await read('state.log['+current+']'),original);
+  assert.equal(await read('state.log['+prior+']'),undefined);
+  await saveDate.click();await page.reload();
+  assert.match(await card.innerText(),/Start/);
+  assert.deepEqual(await read('state.log['+prior+']'),{...original,key:await read(prior)});
+  assert.deepEqual(await read('state.meds.checks'),checks);
+  assert.deepEqual(await read('learned(state.items[3].steps[0])'),{seconds:300,count:1});
+  await read('go("History")');
+  assert.match(await page.locator('.sessionDay h3').innerText(),/Yesterday/);
+  await page.locator('.sessionDay [data-act=summary]').click();
+  await act('sessionDate');
+  assert.equal(await input.inputValue(),'2026-12-15');
+
+  // No clock cutoff. An automatic dismissal alone is not a confirmed wake-up.
+  await read('localStorage.clear()');await page.reload();
+  await read('alarmDismissed(Date.now());go("Routines");details(state.items[3].id)');
+  await sheet.locator('[data-act=start]').click();
+  assert.equal(await read('state.run.key'),await read(prior));
+  await read('state.run=null;openReminder('+prior+')');
+  await sheet.locator('[data-act=start]').click();
+  assert.equal(await read('state.run.key'),await read(prior));
+  await read('state.run=null;date=today();go("Plan")');
+  assert.equal(await read('routineDay(state.items[1],today())'),'2026-12-16');
+  await act('upNow');
+  await card.locator('[data-act=start]').click();
+  assert.equal(await read('state.run.key'),await read(current));
+  console.log('Evening date and session correction checks passed');
+});
